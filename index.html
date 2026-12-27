@@ -70,7 +70,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Shot log</h2><span class="pill" id="shotCount">0 shots</span></div>
   <div id="shots"><div class="sub" style="padding:18px 0">No shots recorded yet.</div></div>
   <div class="row" style="margin-top:12px">
-    <button class="small" id="exportBtn">Export CSV</button>
+    <button class="small" id="exportBtn">Export all CSV</button>\n    <button class="small" id="backupBtn">Backup JSON</button>
     <button class="small" id="newSessionBtn">New session</button>
     <button class="small danger" id="clearBtn">Clear session</button>
   </div>
@@ -160,8 +160,18 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
      };
      recognition.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){setStatus('Microphone permission denied. Check Safari settings.',false);stop();}else if(e.error!=='no-speech'&&e.error!=='aborted'){setStatus('Recognition issue: '+e.error+' — trying again',true);}};
      recognition.onend=()=>{
-       if(listening){clearTimeout(restartTimer);restartTimer=setTimeout(()=>{if(listening){try{recognition.start();}catch(e){setStatus('Reconnecting to microphone…',true);}},350);}
-       else{$('listenBtn').disabled=false;$('stopBtn').disabled=true;}
+       if(listening){
+         clearTimeout(restartTimer);
+         restartTimer=setTimeout(()=>{
+           if(listening){
+             try{recognition.start();}
+             catch(e){setStatus('Reconnecting to microphone…',true);}
+           }
+         },350);
+       } else {
+         $('listenBtn').disabled=false;
+         $('stopBtn').disabled=true;
+       }
      };
      recognition.start();
    }catch(e){setStatus('Could not start microphone. Try Safari and allow access.',false);}
@@ -171,19 +181,25 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
    if(recognition){try{recognition.stop();}catch(e){}}
    $('listenBtn').disabled=false;$('stopBtn').disabled=true;setStatus('Microphone off',false);
  }
+ function allSessions(){return [...sessions,{...current}];}
  function csv(){
    const rows=[['Session','Session ID','Time','Mode','Speed mph','Source','Recognized speech']];
-   current.shots.slice().reverse().forEach(s=>rows.push([current.name,current.id,s.time,s.mode,s.value,s.source,s.heard||'']));
+   allSessions().forEach(sess=>(sess.shots||[]).slice().reverse().forEach(s=>rows.push([sess.name||'',sess.id,s.time,s.mode,s.value,s.source,s.heard||''])));
    const body=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
    const blob=new Blob([body],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-   a.href=url;a.download='voice-caddie-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+   a.href=url;a.download='voice-caddie-all-sessions-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+ }
+ function backup(){
+   const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),sessions:allSessions()},null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download='voice-caddie-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
  }
  $('listenBtn').addEventListener('click',start);$('stopBtn').addEventListener('click',stop);
  $('mode').addEventListener('change',render);
  $('sessionName').addEventListener('input',()=>{current.name=$('sessionName').value;save();});
  $('addManual').addEventListener('click',()=>{const v=$('manual').value;if(addShot(v,'Manual'))$('manual').value='';});
  $('manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('addManual').click();});
- $('exportBtn').addEventListener('click',csv);
+ $('exportBtn').addEventListener('click',csv);$('backupBtn').addEventListener('click',backup);
  $('clearBtn').addEventListener('click',()=>{if(confirm('Clear all shots in this session? This cannot be undone.')){current.shots=[];save();render();$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';}});
  $('newSessionBtn').addEventListener('click',()=>{if(current.shots.length){sessions.push(current); }current={id:Date.now(),name:'',shots:[]};$('sessionName').value='';$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';save();render();});
  load();$('sessionName').value=current.name||'';render();
