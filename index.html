@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Voice Caddie Speed Log</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2833;--panel2:#243542;--ink:#f3f6f8;--muted:#a9bac6;--accent:#8ed081;--line:#354957;--warn:#f5c56b;--bad:#f18b82}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(22px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto}header{padding:20px 2px 12px}h1{font-size:25px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+button,select,input{font:inherit;border-radius:11px;border:1px solid var(--line);padding:12px;background:var(--panel2);color:var(--ink);min-height:46px}
+button{font-weight:650;cursor:pointer}button:disabled{opacity:.45}.primary{background:var(--accent);color:#102016;border:0}.danger{color:var(--bad)}.small{font-size:13px;min-height:38px;padding:8px 10px}
+label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+#status{display:flex;gap:9px;align-items:center;font-size:14px;color:var(--muted);margin-top:12px}
+.dot{width:10px;height:10px;border-radius:50%;background:#788994;display:inline-block}.dot.live{background:var(--accent);box-shadow:0 0 0 5px #8ed08122}
+.big{font-size:54px;font-weight:750;letter-spacing:-2px;line-height:1.05;font-variant-numeric:tabular-nums}.unit{font-size:16px;color:var(--muted);letter-spacing:0}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.stat{background:var(--panel2);padding:11px;border-radius:12px}.stat strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}
+.shot{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.shot:last-child{border:0}.shot strong{font-size:20px;font-variant-numeric:tabular-nums}.shot small{display:block;color:var(--muted)}
+#shots{max-height:330px;overflow:auto}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#314451;color:var(--muted);font-size:12px}
+.note{font-size:12px;color:var(--muted)}.warn{color:var(--warn)}.success{color:var(--accent)}
+@media(min-width:600px){.big{font-size:68px}.panel{padding:18px}}
+</style>
+</head>
+<body><main>
+<header><h1>Voice Caddie Speed Log</h1><div class="sub">Hands-free swing-speed capture · SC300i</div></header>
+
+<section class="panel">
+  <div class="row">
+    <div style="flex:1.3"><label for="mode">Club / setup</label>
+      <select id="mode"><option value="Driver">Driver</option><option value="Heavy · 325g">Heavy · 325g</option><option value="Medium · 275g">Medium · 275g</option><option value="Light · 240g">Light · 240g</option></select>
+    </div>
+    <div><label for="sessionName">Session label</label><input id="sessionName" placeholder="e.g. Week 1" maxlength="35"></div>
+  </div>
+  <div style="margin-top:17px">
+    <div class="sub">LATEST CAPTURE</div>
+    <div class="big" id="latest">— <span class="unit">mph</span></div>
+    <div class="sub" id="heard">Waiting for a reading</div>
+  </div>
+  <div class="row" style="margin-top:15px">
+    <button class="primary" id="listenBtn">Start listening</button>
+    <button id="stopBtn" disabled>Stop</button>
+  </div>
+  <div id="status"><span class="dot" id="dot"></span><span id="statusText">Microphone off</span></div>
+  <p class="note" style="margin-bottom:0">Keep this page open and your phone near the SC300i speaker. Use iPhone Safari, allow microphone access, and keep the phone awake during the session.</p>
+</section>
+
+<section class="panel">
+  <h2>Session stats · <span id="statsMode">Driver</span></h2>
+  <div class="statgrid">
+    <div class="stat"><strong id="count">0</strong><span>SHOTS</span></div>
+    <div class="stat"><strong id="average">—</strong><span>AVERAGE</span></div>
+    <div class="stat"><strong id="best">—</strong><span>BEST</span></div>
+  </div>
+  <div class="sub" style="margin-top:12px">Best three average: <strong id="best3" class="success">—</strong> mph</div>
+</section>
+
+<section class="panel">
+  <h2>Add or correct a reading</h2>
+  <div class="row">
+    <input id="manual" type="number" inputmode="decimal" min="40" max="160" step="1" placeholder="Speed in mph">
+    <button id="addManual" class="primary">Add shot</button>
+  </div>
+  <div class="note" style="margin-top:7px">Use this if speech recognition misses or mishears a number. Tap a shot's Undo button to remove it.</div>
+</section>
+
+<section class="panel">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Shot log</h2><span class="pill" id="shotCount">0 shots</span></div>
+  <div id="shots"><div class="sub" style="padding:18px 0">No shots recorded yet.</div></div>
+  <div class="row" style="margin-top:12px">
+    <button class="small" id="exportBtn">Export CSV</button>
+    <button class="small" id="newSessionBtn">New session</button>
+    <button class="small danger" id="clearBtn">Clear session</button>
+  </div>
+</section>
+<p class="note">Data is saved in this browser on this phone. Export CSV periodically for a backup. Speech recognition availability depends on your browser; if it is unavailable, manual entry still works.</p>
+</main>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const STORAGE_KEY = 'voiceCaddieSpeedLog_v1';
+ let sessions = [];
+ let current = {id:Date.now(),name:'',shots:[]};
+ let recognition = null, listening = false, lastAcceptedAt = 0, lastAcceptedValue = null;
+ let restartTimer = null;
+
+ function load(){try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');sessions=Array.isArray(d.sessions)?d.sessions:[];if(d.current&&Array.isArray(d.current.shots))current=d.current;}catch(e){}}
+ function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({sessions,current}));}catch(e){setStatus('Could not save locally. Export your CSV.',false);}}
+ function setStatus(msg,live=listening){$('statusText').textContent=msg;$('dot').classList.toggle('live',live);}
+ function mode(){return $('mode').value;}
+ function addShot(value,source,heard=''){
+   const n=Math.round(Number(value)); if(!Number.isFinite(n)||n<40||n>160)return false;
+   const now=Date.now();
+   current.shots.unshift({id:now+Math.random(),value:n,mode:mode(),time:new Date(now).toISOString(),source,heard});
+   lastAcceptedAt=now;lastAcceptedValue=n;
+   $('latest').innerHTML=`${n} <span class="unit">mph</span>`;
+   $('heard').textContent=heard?`Heard: “${heard}” · ${source}`:`Manual entry · ${source}`;
+   save();render();return true;
+ }
+ function undo(id){current.shots=current.shots.filter(s=>String(s.id)!==String(id));save();render();}
+ function render(){
+   const selected=current.shots.filter(s=>s.mode===mode()).map(s=>s.value);
+   const sorted=[...selected].sort((a,b)=>b-a);
+   $('statsMode').textContent=mode();$('count').textContent=selected.length;
+   $('average').textContent=selected.length?(selected.reduce((a,b)=>a+b,0)/selected.length).toFixed(1):'—';
+   $('best').textContent=selected.length?sorted[0]:'—';
+   $('best3').textContent=selected.length? (sorted.slice(0,3).reduce((a,b)=>a+b,0)/Math.min(3,sorted.length)).toFixed(1):'—';
+   $('shotCount').textContent=current.shots.length+' shots';
+   $('shots').innerHTML=current.shots.length?current.shots.map(s=>`<div class="shot"><div><strong>${s.value} <span class="unit">mph</span></strong><small>${esc(s.mode)} · ${new Date(s.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} · ${esc(s.source)}</small></div><button class="small" data-undo="${s.id}">Undo</button></div>`).join(''):'<div class="sub" style="padding:18px 0">No shots recorded yet.</div>';
+   $('shots').querySelectorAll('[data-undo]').forEach(b=>b.addEventListener('click',()=>undo(b.dataset.undo)));
+ }
+ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ const small={zero:0,oh:0,o:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+ const tens={twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+ function wordsToNumber(text){
+   let t=text.toLowerCase().replace(/[^a-z0-9\s-]/g,' ').replace(/-/g,' ').replace(/\band\b/g,' ').trim();
+   const tokens=t.split(/\s+/).filter(Boolean);
+   // Prefer a spoken number phrase in the recognized utterance.
+   for(let start=0;start<tokens.length;start++){
+     let total=0,group=0,seen=false,prevWasHundred=false;
+     for(let i=start;i<tokens.length;i++){
+       const w=tokens[i];
+       if(/^\d{1,3}$/.test(w)){if(seen)break;return Number(w);}
+       if(w==='hundred'&&seen){group=(group||1)*100;seen=true;prevWasHundred=true;continue;}
+       if(w in small){if(prevWasHundred&&small[w]===0){}else group+=small[w];seen=true;prevWasHundred=false;continue;}
+       if(w in tens){group+=tens[w];seen=true;prevWasHundred=false;continue;}
+       if(w==='mph'||w==='miles'||w==='mile'||w==='per'||w==='hour'){if(seen)break;continue;}
+       break;
+     }
+     if(seen){total+=group;if(total>=40&&total<=160)return total;}
+   }
+   return null;
+ }
+ function handleTranscript(text,isFinal){
+   const value=wordsToNumber(text);
+   if(value===null)return;
+   const now=Date.now();
+   // Ignore repeated interim/final events for the same spoken result.
+   if(now-lastAcceptedAt<3500 && value===lastAcceptedValue)return;
+   if(!isFinal)return;
+   if(now-lastAcceptedAt<1200)return;
+   addShot(value,'Voice',text.trim());
+ }
+ function start(){
+   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+   if(!SR){setStatus('Speech recognition is not supported here. Use manual entry.',false);return;}
+   if(listening)return;
+   try{
+     recognition=new SR();recognition.lang='en-US';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=3;
+     recognition.onstart=()=>{listening=true;$('listenBtn').disabled=true;$('stopBtn').disabled=false;setStatus('Listening for SC300i readings…',true);};
+     recognition.onresult=e=>{
+       for(let i=e.resultIndex;i<e.results.length;i++){
+         const r=e.results[i];
+         let chosen=r[0].transcript;
+         for(let a=1;a<r.length;a++){if(wordsToNumber(r[a].transcript)!==null){chosen=r[a].transcript;break;}}
+         handleTranscript(chosen,r.isFinal);
+       }
+     };
+     recognition.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){setStatus('Microphone permission denied. Check Safari settings.',false);stop();}else if(e.error!=='no-speech'&&e.error!=='aborted'){setStatus('Recognition issue: '+e.error+' — trying again',true);}};
+     recognition.onend=()=>{
+       if(listening){clearTimeout(restartTimer);restartTimer=setTimeout(()=>{if(listening){try{recognition.start();}catch(e){setStatus('Reconnecting to microphone…',true);}},350);}
+       else{$('listenBtn').disabled=false;$('stopBtn').disabled=true;}
+     };
+     recognition.start();
+   }catch(e){setStatus('Could not start microphone. Try Safari and allow access.',false);}
+ }
+ function stop(){
+   listening=false;clearTimeout(restartTimer);
+   if(recognition){try{recognition.stop();}catch(e){}}
+   $('listenBtn').disabled=false;$('stopBtn').disabled=true;setStatus('Microphone off',false);
+ }
+ function csv(){
+   const rows=[['Session','Session ID','Time','Mode','Speed mph','Source','Recognized speech']];
+   current.shots.slice().reverse().forEach(s=>rows.push([current.name,current.id,s.time,s.mode,s.value,s.source,s.heard||'']));
+   const body=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+   const blob=new Blob([body],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download='voice-caddie-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+ }
+ $('listenBtn').addEventListener('click',start);$('stopBtn').addEventListener('click',stop);
+ $('mode').addEventListener('change',render);
+ $('sessionName').addEventListener('input',()=>{current.name=$('sessionName').value;save();});
+ $('addManual').addEventListener('click',()=>{const v=$('manual').value;if(addShot(v,'Manual'))$('manual').value='';});
+ $('manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('addManual').click();});
+ $('exportBtn').addEventListener('click',csv);
+ $('clearBtn').addEventListener('click',()=>{if(confirm('Clear all shots in this session? This cannot be undone.')){current.shots=[];save();render();$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';}});
+ $('newSessionBtn').addEventListener('click',()=>{if(current.shots.length){sessions.push(current); }current={id:Date.now(),name:'',shots:[]};$('sessionName').value='';$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';save();render();});
+ load();$('sessionName').value=current.name||'';render();
+ window.addEventListener('pagehide',stop);
+})();
+</script>
+</body></html>
