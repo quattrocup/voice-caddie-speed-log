@@ -25,11 +25,14 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
 .exercise-symbol{font-size:42px;text-align:center;margin:5px 0}.phase-title{font-size:12px;letter-spacing:1px;color:var(--accent);font-weight:750}
 .exercise-title{font-size:25px;font-weight:760;text-align:center;margin:5px 0}
 .center{text-align:center}.hidden{display:none!important}.progress-label{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.chart-scroll{overflow-x:auto;overscroll-behavior-x:contain}.weekly-chart{display:block;width:100%;min-width:var(--chart-width);height:auto}.chart-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}.chart-key span::before{content:'';display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:var(--accent)}.chart-key .peak::before{background:var(--warn)}.weekly-setup{padding:12px 0;border-top:1px solid var(--line)}.weekly-setup h3{font-size:15px;margin:0 0 3px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(min-width:600px){.big{font-size:68px}.panel{padding:18px}.timer{font-size:76px}}
 </style>
 </head>
 <body><main>
 <header><h1>Voice Caddie Speed Training</h1><div class="sub">Guided swing-speed sessions · SC300i</div></header>
+<nav class="row" aria-label="Pages"><button id="trainingTab" class="primary" aria-pressed="true">Training</button><button id="analysisTab" aria-pressed="false">Analysis</button></nav>
+<div id="trainingPage">
 
 <section class="panel">
   <div class="row">
@@ -101,10 +104,10 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   </div>
   <div class="statgrid">
     <div class="stat"><strong id="count">0</strong><span>SELECTED MODE</span></div>
-    <div class="stat"><strong id="average">—</strong><span>AVERAGE</span></div>
+    <div class="stat"><strong id="average">—</strong><span>TOP-3 AVERAGE</span></div>
     <div class="stat"><strong id="best">—</strong><span>BEST</span></div>
   </div>
-  <div class="sub" style="margin-top:10px">Best-three average: <strong id="best3" class="success">—</strong> mph</div>
+  <div class="sub" style="margin-top:10px">Driver top-three average uses final driver swings only.</div>
 </section>
 
 <section class="panel">
@@ -133,6 +136,19 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   <p class="note">Defaults are 20 seconds between swings, 35 seconds between phases, 10 swings per weighted implement, and 5 swings in each driver phase. Warm-up exercise durations are built into the routine.</p>
 </section>
 <p class="note">Your data stays in this browser on this phone using local storage. Export or share CSV to back it up. No Google login or Drive access is built in. Speech recognition support varies by browser; manual entry remains available.</p>
+</div>
+<section id="analysisPage" class="hidden">
+ <div class="panel">
+  <h2>Speed analysis</h2>
+  <p class="note">Includes your current session, saved sessions, and imported sessions. Weeks start on Monday in your local time.</p>
+  <label for="importSessions">Import a Voice Caddie CSV export or JSON backup</label>
+  <input id="importSessions" type="file" accept=".csv,.json,text/csv,application/json">
+  <p id="importStatus" class="note" role="status">Imported sessions are saved in this browser.</p>
+ </div>
+ <div class="panel"><h2>Speed by setup</h2><p class="note">For each setup, a session's average uses its top three swings (or all available if fewer than three). Weekly averages give each session equal weight. Driver analysis uses final driver swings; easy and manual driver swings are excluded because they are not marked as final. Trend compares the latest week with the previous recorded week.</p><div id="analysisSummary"></div></div>
+ <div class="panel"><h2>Weekly speed</h2><p class="note">Weekly averages and fastest swings by setup. Scroll sideways for more weeks; each chart uses its own speed scale.</p><div class="chart-key" aria-hidden="true"><span>Average</span><span class="peak">Peak</span></div><div id="weeklyAnalysis"></div></div>
+ <div class="panel"><h2>Driver transfer</h2><p class="note">Compares the top-three averages of final and easy driver swings in the same guided session.</p><div id="transferAnalysis"></div></div>
+</section>
 </main>
 <script>
 (() => {
@@ -190,8 +206,8 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
  function saveLastAdjustment(){const shot=current.shots[0];if(!shot||shot.id!==adjustedShotId||adjustedValue===shot.value)return;shot.value=adjustedValue;save();render();$('adjustStatus').textContent='Last swing updated.';}
  function render(){
   const latest=current.shots[0];$('latest').innerHTML=latest?latest.value+' <span class="unit">mph</span>':'\u2014 <span class="unit">mph</span>';$('heard').textContent=latest?(latest.heard?'Heard: \u201c'+latest.heard+'\u201d \u00b7 '+latest.source:'Manual entry \u00b7 '+latest.source):'Waiting for a reading';renderAdjustment();
-  const selected=current.shots.filter(s=>s.mode===$('mode').value).map(s=>s.value),sorted=[...selected].sort((a,b)=>b-a);
-  $('count').textContent=selected.length;$('average').textContent=selected.length?(selected.reduce((a,b)=>a+b,0)/selected.length).toFixed(1):'—';$('best').textContent=selected.length?sorted[0]:'—';$('best3').textContent=selected.length?(sorted.slice(0,3).reduce((a,b)=>a+b,0)/Math.min(3,sorted.length)).toFixed(1):'—';
+  const selected=current.shots.filter(s=>s.mode===$('mode').value),sorted=selected.map(s=>s.value).sort((a,b)=>b-a),averageShots=selected.filter(s=>s.mode!=='Driver'||s.phase==='Final driver swings').map(s=>Number(s.value));
+  $('count').textContent=selected.length;$('average').textContent=averageShots.length?topThreeAverage(averageShots).toFixed(1):'—';$('best').textContent=selected.length?sorted[0]:'—';
   $('shotCount').textContent=current.shots.length+' swings';
   $('shots').innerHTML=current.shots.length?current.shots.map(s=>`<div class="shot"><div><strong>${s.value} <span class="unit">mph</span></strong><small>${esc(s.mode)} · ${esc(s.phase||'Manual')} · ${new Date(s.time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})} · ${esc(s.source)}</small></div><button class="small" data-undo="${esc(s.id)}">Undo</button></div>`).join(''):'<div class="sub" style="padding:16px 0">No readings recorded yet.</div>';
   $('shots').querySelectorAll('[data-undo]').forEach(b=>b.addEventListener('click',()=>undo(b.dataset.undo)));
@@ -333,6 +349,73 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   exportCSV();alert('Your browser does not support file sharing here. The CSV was downloaded; use the iPhone share sheet from Files to save it to Drive or share it.');
  }
  function backup(){download('voice-caddie-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify({exportedAt:new Date().toISOString(),sessions:[...sessions,current]},null,2));}
+ function parseImportCSV(text){
+  const rows=[];let row=[],field='',quoted=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}
+   else if(ch==='"')quoted=true;else if(ch===','){row.push(field);field='';}else if(ch==='\n'){row.push(field);rows.push(row);row=[];field='';}else if(ch!=='\r')field+=ch;}
+  if(quoted)throw Error('Unclosed quoted field.');if(field||row.length){row.push(field);rows.push(row);}if(!rows.length)throw Error('The CSV is empty.');
+  const headers=rows.shift().map(x=>x.replace(/^\uFEFF/,'').trim().toLowerCase()),index=name=>headers.indexOf(name);
+  ['record type','session id','timestamp','mode','speed mph'].forEach(name=>{if(index(name)<0)throw Error('Missing column: '+name);});
+  const grouped=new Map();let invalid=0;
+  for(const r of rows){if(!r.some(x=>x.trim()))continue;const type=(r[index('record type')]||'').trim().toLowerCase();if(type!=='swing')continue;
+   const id=(r[index('session id')]||'').trim(),time=r[index('timestamp')]||'',mode=(r[index('mode')]||'').trim(),raw=(r[index('speed mph')]||'').trim(),value=Number(raw);
+   if(!id||!mode||!raw||!Number.isFinite(value)||value<40||value>160||!Number.isFinite(Date.parse(time))){invalid++;continue;}
+   if(!grouped.has(id))grouped.set(id,{id,name:index('session')>=0?r[index('session')]||'':'',shots:[],events:[]});
+   grouped.get(id).shots.push({id:'import-'+Date.now()+'-'+Math.random().toString(16).slice(2),time,mode,value,phase:index('phase')>=0?r[index('phase')]||'':'',source:index('source')>=0?r[index('source')]||'Imported':'Imported',heard:index('recognized speech')>=0?r[index('recognized speech')]||'':''});
+  }
+  return {items:[...grouped.values()],invalid};
+ }
+ function shotKey(shot){return JSON.stringify([shot.time,shot.mode,shot.phase||'',Number(shot.value),shot.source||'',shot.heard||'']);}
+ function validImportedShot(s){return s&&typeof s.mode==='string'&&s.mode.trim()&&Number.isFinite(Date.parse(s.time))&&s.value!==''&&Number.isFinite(Number(s.value))&&Number(s.value)>=40&&Number(s.value)<=160;}
+ async function importSessions(event){
+  const input=event.target,file=input.files[0];if(!file)return;
+  try{
+   const text=await file.text();let items,invalid=0;
+   if(file.name.toLowerCase().endsWith('.json')){const data=JSON.parse(text);if(!data||!Array.isArray(data.sessions))throw Error('Expected a Voice Caddie JSON backup.');items=data.sessions;}
+   else {const parsed=parseImportCSV(text);items=parsed.items;invalid=parsed.invalid;}
+   const next=JSON.parse(JSON.stringify({sessions,current})),all=[...next.sessions,next.current];let added=0,newSessions=0;
+   for(const imported of items){if(!imported||imported.id===undefined||imported.id===null||String(imported.id).trim()===''||!Array.isArray(imported.shots)){invalid++;continue;}
+    const valid=imported.shots.filter(validImportedShot);invalid+=imported.shots.length-valid.length;if(!valid.length)continue;
+    let target=all.find(s=>String(s.id)===String(imported.id));if(!target){target={id:imported.id,name:typeof imported.name==='string'?imported.name:'',shots:[],events:[]};next.sessions.push(target);all.push(target);newSessions++;}
+    if(Array.isArray(imported.events)){if(!Array.isArray(target.events))target.events=[];const eventCounts=new Map(),eventSeen=new Map();for(const e of target.events){const key=JSON.stringify(e);eventCounts.set(key,(eventCounts.get(key)||0)+1);}for(const e of imported.events){if(!e||typeof e!=='object')continue;const key=JSON.stringify(e),count=(eventSeen.get(key)||0)+1;eventSeen.set(key,count);if(count>(eventCounts.get(key)||0))target.events.push(e);}}
+    const existing=new Map(),seen=new Map();for(const shot of target.shots){const key=shotKey(shot);existing.set(key,(existing.get(key)||0)+1);}
+    for(const shot of valid){const key=shotKey(shot),count=(seen.get(key)||0)+1;seen.set(key,count);if(count<=(existing.get(key)||0))continue;
+     target.shots.push({id:'import-'+Date.now()+'-'+Math.random().toString(16).slice(2),time:shot.time,mode:shot.mode.trim(),value:Number(shot.value),phase:typeof shot.phase==='string'?shot.phase:'',source:typeof shot.source==='string'?shot.source:'Imported',heard:typeof shot.heard==='string'?shot.heard:''});added++;}
+    target.shots.sort ( (a,b)=>Date.parse(b.time)-Date.parse(a.time));
+   }
+   if(!added&&!invalid&&!items.length)throw Error('No swing readings found.');
+   localStorage.setItem(STORAGE_KEY,JSON.stringify(next));sessions=next.sessions;current=next.current;render();renderAnalysis();
+   $('importStatus').textContent='Imported '+added+' swings across '+newSessions+' new sessions. Existing matching readings were skipped.'+(invalid?' Skipped '+invalid+' invalid records.':'');
+  }catch(e){$('importStatus').textContent='Import failed: '+e.message;}finally{input.value='';}
+ }
+ function weekStart(time){const d=new Date(time);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d;}
+ function mean(values){return values.reduce((a,b)=>a+b,0)/values.length;}
+ function topThreeAverage(values){return mean([...values].sort((a,b)=>b-a).slice(0,3));}
+ function weeklyAverage(values){return mean([...values.sessionSpeeds.values()].map(topThreeAverage));}
+ function weeklyChart(mode,weeks,groups){
+  const ordered=[...weeks].reverse(),points=ordered.map(w=>{const values=groups.get(w).get(mode);return values?{week:w,avg:weeklyAverage(values),peak:Math.max(...values),count:values.length}:null;}),values=points.filter(Boolean).flatMap(p=>[p.avg,p.peak]);
+  const low=Math.floor((Math.min(...values)-2)/5)*5,high=Math.max(low+5,Math.ceil((Math.max(...values)+2)/5)*5),width=Math.max(350,65+ordered.length*90),left=44,right=18,top=18,bottom=144,plotWidth=width-left-right;
+  const x=i=>ordered.length===1?left+plotWidth/2:left+i*plotWidth/(ordered.length-1),y=value=>bottom-(value-low)/(high-low)*(bottom-top);
+  const grid=Array.from({length:5},(_,i)=>{const value=low+(high-low)*i/4,py=y(value);return '<line x1="'+left+'" y1="'+py+'" x2="'+(width-right)+'" y2="'+py+'" stroke="#354957"/><text x="'+(left-7)+'" y="'+(py+4)+'" text-anchor="end" fill="#a9bac6" font-size="11">'+Number(value.toFixed(1))+'</text>';}).join('');
+  const line=field=>{let path='',connected=false;points.forEach((p,i)=>{if(!p){connected=false;return;}path+=(connected?' L ':' M ')+x(i).toFixed(1)+' '+y(p[field]).toFixed(1);connected=true;});return path;};
+  const dots=field=>points.map((p,i)=>p?'<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p[field]).toFixed(1)+'" r="'+(field==='avg'?5:3)+'" fill="'+(field==='avg'?'#9bd58e':'#f5c56b')+'"><title>'+esc(p.week)+' '+field+': '+p[field].toFixed(1)+' mph ('+p.count+' swings)</title></circle>':'').join('');
+  const valueLabels=field=>points.map((p,i)=>p?'<text x="'+x(i).toFixed(1)+'" y="'+(y(p[field])+(field==='avg'?16:-9)).toFixed(1)+'" text-anchor="middle" fill="'+(field==='avg'?'#9bd58e':'#f5c56b')+'" font-size="11" font-weight="700" style="paint-order:stroke;stroke:#1b2833;stroke-width:3px;stroke-linejoin:round">'+p[field].toFixed(1)+'</text>':'').join('');
+  const labels=ordered.map((w,i)=>'<text x="'+x(i).toFixed(1)+'" y="165" text-anchor="middle" fill="#a9bac6" font-size="10">'+esc(w)+'</text>').join('');
+  const rows=points.filter(Boolean).reverse().map(p=>'<tr><td>'+esc(p.week)+'</td><td>'+p.avg.toFixed(1)+'</td><td>'+p.peak.toFixed(1)+'</td><td>'+p.count+'</td></tr>').join('');
+  return '<div class="weekly-setup"><h3>'+esc(mode)+'</h3><div class="chart-scroll"><svg class="weekly-chart" style="--chart-width:'+width+'px" viewBox="0 0 '+width+' 175" role="img" aria-label="'+esc(mode)+' weekly average and peak speed in miles per hour. Values are available in the following table."><text x="2" y="11" fill="#a9bac6" font-size="10">mph</text>'+grid+'<path d="'+line('avg')+'" fill="none" stroke="#9bd58e" stroke-width="2.5"/><path d="'+line('peak')+'" fill="none" stroke="#f5c56b" stroke-width="2" stroke-dasharray="5 4"/>'+dots('avg')+dots('peak')+valueLabels('avg')+valueLabels('peak')+labels+'</svg></div><table class="sr-only"><caption>'+esc(mode)+' weekly values</caption><thead><tr><th>Week of</th><th>Avg mph</th><th>Peak mph</th><th>Swings</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ }
+ function renderAnalysis(){
+  const all=[...sessions,current],shots=all.flatMap((s,sessionIndex)=>(s.shots||[]).filter(shot=>validImportedShot(shot)&&(shot.mode!=='Driver'||shot.phase==='Final driver swings')).map(shot=>({shot,sessionIndex}))),modes=[...new Set(shots.map(entry=>entry.shot.mode))].sort((a,b)=>{const rank=s=>s==='Driver'?0:/^Light/i.test(s)?1:/^Medium/i.test(s)?2:/^Heavy/i.test(s)?3:4;return rank(a)-rank(b)||a.localeCompare(b);});
+  if(!shots.length){$('analysisSummary').innerHTML='<p class="sub">No swing readings yet. Import a file or log a swing to see your analysis.</p>';$('weeklyAnalysis').innerHTML='<p class="sub">No weekly data yet.</p>';$('transferAnalysis').innerHTML='<p class="sub">No guided driver comparisons yet.</p>';return;}
+  const groups=new Map();for(const {shot,sessionIndex} of shots){const start=weekStart(shot.time),key=start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0')+'-'+String(start.getDate()).padStart(2,'0');if(!groups.has(key))groups.set(key,new Map());const week=groups.get(key);if(!week.has(shot.mode))week.set(shot.mode,[]);const values=week.get(shot.mode),value=Number(shot.value);values.push(value);if(!values.sessionSpeeds)values.sessionSpeeds=new Map();if(!values.sessionSpeeds.has(sessionIndex))values.sessionSpeeds.set(sessionIndex,[]);values.sessionSpeeds.get(sessionIndex).push(value);}
+  const weeks=[...groups.keys()].sort().reverse();
+  $('analysisSummary').innerHTML=modes.map(mode=>{const values=shots.filter(entry=>entry.shot.mode===mode).map(entry=>Number(entry.shot.value)),withData=weeks.filter(w=>groups.get(w).has(mode)),latest=weeklyAverage(groups.get(withData[0]).get(mode));let trend='Only one week recorded';if(withData.length>1){const delta=latest-weeklyAverage(groups.get(withData[1]).get(mode));trend=(delta>0?'+':'')+delta.toFixed(1)+' mph vs prior recorded week';}return '<div class="shot"><div><strong>'+esc(mode)+'</strong><small>'+values.length+' swings · Latest weekly average '+latest.toFixed(1)+' mph · '+esc(trend)+'</small></div><div><strong>'+Math.max(...values)+' <span class="unit">mph</span></strong><small>All-time peak</small></div></div>';}).join('');
+  $('weeklyAnalysis').innerHTML=modes.map(mode=>weeklyChart(mode,weeks,groups)).join('');
+  const transfers=all.map(s=>{const valid=(s.shots||[]).filter(validImportedShot),before=valid.filter(x=>x.phase==='Easy driver swings').map(x=>Number(x.value)),after=valid.filter(x=>x.phase==='Final driver swings').map(x=>Number(x.value));if(!before.length||!after.length)return null;const date=valid.map(x=>x.time).sort().reverse()[0],delta=topThreeAverage(after)-topThreeAverage(before);return {name:s.name||'Guided session',date,delta,before:topThreeAverage(before),after:topThreeAverage(after)};}).filter(Boolean).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+  $('transferAnalysis').innerHTML=transfers.length?transfers.map(t=>'<div class="shot"><div><strong>'+esc(t.name)+'</strong><small>'+esc(new Date(t.date).toLocaleDateString())+' · '+t.before.toFixed(1)+' to '+t.after.toFixed(1)+' mph average</small></div><strong>'+(t.delta>0?'+':'')+t.delta.toFixed(1)+' <span class="unit">mph</span></strong></div>').join(''):'<p class="sub">No guided sessions with both driver phases yet.</p>';
+ }
+ function showPage(analysis){$('trainingPage').classList.toggle('hidden',analysis);$('analysisPage').classList.toggle('hidden',!analysis);$('trainingTab').classList.toggle('primary',!analysis);$('analysisTab').classList.toggle('primary',analysis);$('trainingTab').setAttribute('aria-pressed',String(!analysis));$('analysisTab').setAttribute('aria-pressed',String(analysis));if(analysis)renderAnalysis();}
+ $('trainingTab').addEventListener('click',()=>showPage(false));$('analysisTab').addEventListener('click',()=>showPage(true));$('importSessions').addEventListener('change',importSessions);
  function startManual(){if(sessionActive){alert('Finish or end the guided session before switching to manual logging.');return;}$('manualPanel').scrollIntoView({behavior:'smooth'});if(!listening)startListening();}
  function newSession(){if(sessionActive){alert('End the guided session before starting another.');return;}if(!confirm('Save this session to history and start a new one?'))return;archiveCurrent();$('sessionName').value='';$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';save();render();}
  async function requestWakeLock(){
