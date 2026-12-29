@@ -40,6 +40,8 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
     <button class="primary" id="startGuided">Start guided session</button>
     <button id="startManual">Open manual logger</button>
   </div>
+  <div class="row" style="margin-top:12px"><span class="note">Keep the screen awake during practice</span><button class="small" id="wakeToggle" aria-pressed="false">Keep awake: Off</button></div>
+  <div id="wakeStatus" class="note" role="status" style="margin-top:5px">Uses your browser’s screen-wake feature when supported.</div>
   <div id="sessionStatus" class="note" style="margin-top:10px">Guided sequence: warm-up → easy driver → light → medium → heavy → final driver.</div>
 </section>
 
@@ -87,6 +89,16 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
     <button id="stopBtn" disabled>Stop listening</button>
   </div>
   <div style="margin-top:13px"><div class="sub">LATEST CAPTURE</div><div class="big" id="latest">— <span class="unit">mph</span></div><div class="sub" id="heard">Waiting for a reading</div></div>
+  <div style="margin-top:12px">
+    <label>Adjust last logged swing (mph)</label>
+    <div class="row">
+      <button id="adjustDown" aria-label="Decrease last swing by 1 mph" disabled>&minus;</button>
+      <output id="adjustValue" aria-live="polite" style="text-align:center">&mdash;</output>
+      <button id="adjustUp" aria-label="Increase last swing by 1 mph" disabled>+</button>
+      <button class="primary" id="saveAdjustment" disabled>Save</button>
+    </div>
+    <div id="adjustStatus" class="note" role="status" style="margin-top:5px">Log a swing to adjust its speed.</div>
+  </div>
   <div class="statgrid">
     <div class="stat"><strong id="count">0</strong><span>SELECTED MODE</span></div>
     <div class="stat"><strong id="average">—</strong><span>AVERAGE</span></div>
@@ -130,6 +142,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
  let recognition=null,listening=false,restartTimer=null,lastAcceptedAt=0,lastAcceptedValue=null;
  let phaseIndex=-1,phaseState='idle',timerHandle=null,timerEnd=0,timerDuration=0,remainingMs=0,resting=false,paused=false,sessionActive=false,phaseSwingCount=0,phaseStartedAt=null;
  let audioReady=false, audioCtx=null;
+ let adjustedShotId=null, adjustedValue=null, wakeLock=null, wakeWanted=false, wakeRequesting=false;
  const warmups=[
   {name:'Arm circles',duration:30,symbol:'↻',instruction:'Stand tall. Make controlled circles, gradually increasing the range.'},
   {name:'Torso rotations',duration:30,symbol:'↔',instruction:'Rotate gently through your upper back. Keep your hips quiet and move smoothly.'},
@@ -167,7 +180,16 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   return true;
  }
  function undo(id){current.shots=current.shots.filter(s=>String(s.id)!==String(id));save();render();}
+ function renderAdjustment(){
+  const shot=current.shots[0];
+  if(!shot){adjustedShotId=null;adjustedValue=null;$('adjustValue').textContent='\u2014';$('adjustDown').disabled=true;$('adjustUp').disabled=true;$('saveAdjustment').disabled=true;$('adjustStatus').textContent='Log a swing to adjust its speed.';return;}
+  if(adjustedShotId!==shot.id){adjustedShotId=shot.id;adjustedValue=shot.value;$('adjustStatus').textContent='Adjust the most recent swing, then tap Save.';}
+  $('adjustValue').textContent=adjustedValue+' mph';$('adjustDown').disabled=adjustedValue<=40;$('adjustUp').disabled=adjustedValue>=160;$('saveAdjustment').disabled=adjustedValue===shot.value;
+ }
+ function adjustLast(delta){if(!current.shots[0]||current.shots[0].id!==adjustedShotId)return;adjustedValue=Math.max(40,Math.min(160,adjustedValue+delta));$('adjustStatus').textContent='Tap Save to update the last swing.';renderAdjustment();}
+ function saveLastAdjustment(){const shot=current.shots[0];if(!shot||shot.id!==adjustedShotId||adjustedValue===shot.value)return;shot.value=adjustedValue;save();render();$('adjustStatus').textContent='Last swing updated.';}
  function render(){
+  const latest=current.shots[0];$('latest').innerHTML=latest?latest.value+' <span class="unit">mph</span>':'\u2014 <span class="unit">mph</span>';$('heard').textContent=latest?(latest.heard?'Heard: \u201c'+latest.heard+'\u201d \u00b7 '+latest.source:'Manual entry \u00b7 '+latest.source):'Waiting for a reading';renderAdjustment();
   const selected=current.shots.filter(s=>s.mode===$('mode').value).map(s=>s.value),sorted=[...selected].sort((a,b)=>b-a);
   $('count').textContent=selected.length;$('average').textContent=selected.length?(selected.reduce((a,b)=>a+b,0)/selected.length).toFixed(1):'—';$('best').textContent=selected.length?sorted[0]:'—';$('best3').textContent=selected.length?(sorted.slice(0,3).reduce((a,b)=>a+b,0)/Math.min(3,sorted.length)).toFixed(1):'—';
   $('shotCount').textContent=current.shots.length+' swings';
@@ -313,6 +335,22 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
  function backup(){download('voice-caddie-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify({exportedAt:new Date().toISOString(),sessions:[...sessions,current]},null,2));}
  function startManual(){if(sessionActive){alert('Finish or end the guided session before switching to manual logging.');return;}$('manualPanel').scrollIntoView({behavior:'smooth'});if(!listening)startListening();}
  function newSession(){if(sessionActive){alert('End the guided session before starting another.');return;}if(!confirm('Save this session to history and start a new one?'))return;archiveCurrent();$('sessionName').value='';$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';save();render();}
+ async function requestWakeLock(){
+  if(!wakeWanted||wakeLock||wakeRequesting||document.visibilityState!=='visible')return;
+  if(!('wakeLock' in navigator)){$('wakeStatus').textContent='Screen wake lock is unavailable. Use your phone’s Auto-Lock settings while practicing.';return;}
+  wakeRequesting=true;
+  try{
+   const lock=await navigator.wakeLock.request('screen');
+   if(!wakeWanted||document.visibilityState!=='visible'){await lock.release();return;}
+   wakeLock=lock;$('wakeStatus').textContent='Screen will stay awake while this page is visible.';
+   lock.addEventListener('release',()=>{if(wakeLock===lock){wakeLock=null;if(wakeWanted)$('wakeStatus').textContent='Screen wake lock released. It will retry when you return to this page.';}});
+  }catch(e){if(wakeWanted)$('wakeStatus').textContent='Could not keep the screen awake. Check browser permissions or use your phone’s Auto-Lock settings.';}
+  finally{wakeRequesting=false;}
+ }
+ function releaseWakeLock(){const lock=wakeLock;wakeLock=null;if(lock)lock.release().catch(()=>{});}
+ $('wakeToggle').addEventListener('click',()=>{wakeWanted=!wakeWanted;$('wakeToggle').textContent='Keep awake: '+(wakeWanted?'On':'Off');$('wakeToggle').setAttribute('aria-pressed',String(wakeWanted));if(wakeWanted)requestWakeLock();else{releaseWakeLock();$('wakeStatus').textContent='Screen wake lock is off.';}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')requestWakeLock();else releaseWakeLock();});
+ $('adjustDown').addEventListener('click',()=>adjustLast(-1));$('adjustUp').addEventListener('click',()=>adjustLast(1));$('saveAdjustment').addEventListener('click',saveLastAdjustment);
  $('startGuided').addEventListener('click',startGuided);$('startManual').addEventListener('click',startManual);$('goBtn').addEventListener('click',goAction);$('skipPhaseBtn').addEventListener('click',skipPhase);$('skipRestBtn').addEventListener('click',skipRest);$('pauseBtn').addEventListener('click',pauseSession);$('endBtn').addEventListener('click',endSession);
  $('listenBtn').addEventListener('click',startListening);$('stopBtn').addEventListener('click',stopListening);$('mode').addEventListener('change',render);
  $('sessionName').addEventListener('input',()=>{current.name=$('sessionName').value;save();});
