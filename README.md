@@ -1,1 +1,0 @@
-# voice-caddie-speed-log
