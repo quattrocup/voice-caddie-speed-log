@@ -30,7 +30,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
 </style>
 </head>
 <body><main>
-<header><h1>Speed Speed Revolution</h1><div class="sub">Guided swing-speed sessions · SC300i</div></header>
+<header><h1>Speed Speed Revolution</h1><div class="sub">Advanced Golf Swing Velocity Optimization System · SC300i</div></header>
 <nav class="row" aria-label="Pages"><button id="trainingTab" class="primary" aria-pressed="true">Training</button><button id="analysisTab" aria-pressed="false">Analysis</button></nav>
 <div id="trainingPage">
 
@@ -39,13 +39,24 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
     <div><label for="sessionName">Session label</label><input id="sessionName" placeholder="e.g. Week 1 · Session 1" maxlength="45"></div>
     <div><label for="sessionMode">Session type</label><select id="sessionMode"><option value="guided">Guided session</option><option value="manual">Manual logging</option></select></div>
   </div>
+  <h2 style="margin-top:16px">Training preferences</h2>
+  <div class="row"><div><label for="trainingGoal">What are you primarily trying to accomplish?</label><select id="trainingGoal"><option value="intro">Follow a balanced introductory program</option><option value="driver">Increase maximum driver speed</option><option value="force">Improve force production</option><option value="both">Develop both speed and strength</option><option value="maintenance">Maintain existing speed</option></select></div><div><label for="experience">Speed-training experience</label><select id="experience"><option value="new">New / building experience</option><option value="experienced">Experienced</option></select></div></div>
+  <div class="row" style="margin-top:9px"><div><label for="maxIntent">Maximum-intent swings feel difficult</label><select id="maxIntent"><option value="no">No / unsure</option><option value="yes">Yes</option></select></div><div><label for="heavyControl">Heavier trainer control</label><select id="heavyControl"><option value="comfortable">Comfortable / unsure</option><option value="difficult">Difficult to control</option></select></div></div>
+  <div class="row" style="margin-top:9px"><div><label for="strengthBackground">Strength-training background</label><select id="strengthBackground"><option value="none">Limited / prefer not to say</option><option value="regular">Regular strength training</option></select></div><div><label for="season">Training season</label><select id="season"><option value="development">Speed development</option><option value="inseason">In-season</option></select></div></div>
+  <div class="row" style="margin-top:9px"><div><label for="availableTime">Available time</label><select id="availableTime"><option value="standard">Standard session</option><option value="short">Short session</option></select></div><div><label for="armConcern">Arm limitation (self-reported)</label><select id="armConcern"><option value="none">None / unsure</option><option value="lead">Lead arm</option><option value="trail">Trail arm</option></select></div></div>
+  <div class="row" style="margin-top:9px"><div><label for="programChoice">Training program</label><select id="programChoice"><option value="auto">Continue block / recommended</option><option value="foundation">Foundation</option><option value="spectrum">Full Speed Spectrum</option><option value="heavy">Heavy Hitter</option><option value="neural">Neural Drive</option><option value="cruiser">Cruiser</option><option value="flex">Flex</option></select></div><div><label for="flexFocus">Flex focus</label><select id="flexFocus"><option value="mixed">Mixed</option><option value="overload">Heavier loading</option><option value="overspeed">Lighter loading</option></select></div></div>
+  <div class="row" style="margin-top:9px"><div><label for="readiness">How do you feel today?</label><select id="readiness"><option value="normal">Ready / unsure</option><option value="tired">Tired</option><option value="poor">Poorly recovered</option></select></div><div><label for="blockAction">Program block</label><select id="blockAction"><option value="continue">Continue current block</option><option value="new">Start a new block</option></select></div></div>
+  <div class="row" style="margin-top:9px"><div><label for="assessmentRested">Assessment: at least 48 hours rested?</label><select id="assessmentRested"><option value="no">No / not an assessment</option><option value="yes">Yes, I am rested</option></select></div></div>
+  <p class="note">Advanced dynamic and unilateral programs are not available until their equipment and measurement needs are established.</p>
+  <div id="recommendations" class="note" aria-live="polite"></div>
   <div id="setupControls" class="row" style="margin-top:12px">
-    <button class="primary" id="startGuided">Start guided session</button>
+    <button class="primary" id="startGuided">Create training session</button>
     <button id="startManual">Open manual logger</button>
   </div>
   <div class="row" style="margin-top:12px"><span class="note">Keep the screen awake during practice</span><button class="small" id="wakeToggle" aria-pressed="false">Keep awake: Off</button></div>
   <div id="wakeStatus" class="note" role="status" style="margin-top:5px">Uses your browser’s screen-wake feature when supported.</div>
-  <div id="sessionStatus" class="note" style="margin-top:10px">Guided sequence: warm-up → easy driver → light → medium → heavy → final driver.</div>
+  <div id="sessionStatus" class="note" style="margin-top:10px">Guided sequence: warm-up → easy driver → full-speed driver → training → final driver.</div>
+  <div id="planPreview" class="note" style="margin-top:10px" role="status"></div>
 </section>
 
 <section class="panel" id="guidedPanel">
@@ -114,10 +125,11 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Session log</h2><span class="pill" id="shotCount">0 swings</span></div>
   <div id="shots"><div class="sub" style="padding:16px 0">No readings recorded yet.</div></div>
   <div class="row" style="margin-top:12px">
-    <button class="small" id="exportBtn">Export CSV</button>
-    <button class="small" id="shareBtn">Share session</button>
-    <button class="small" id="backupBtn">Backup JSON</button>
+    <button class="small" id="exportBtn">Export history CSV</button>
+    <button class="small" id="shareBtn">Share history</button>
+    <button class="small" id="backupBtn">Backup history JSON</button>
   </div>
+  <div class="row" style="margin-top:8px"><button class="small" id="exportCurrentBtn">Export current session CSV</button></div>
   <div class="row" style="margin-top:8px">
     <button class="small" id="newSessionBtn">New session</button>
     <button class="small danger" id="clearBtn">Clear current session</button>
@@ -130,10 +142,9 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
     <div><label for="transitionSeconds">Transition rest (sec)</label><input id="transitionSeconds" type="number" min="10" max="120" value="35"></div>
   </div>
   <div class="row" style="margin-top:9px">
-    <div><label for="weightCount">Swings per weight</label><input id="weightCount" type="number" min="1" max="30" value="10"></div>
-    <div><label for="driverCount">Driver swings per driver phase</label><input id="driverCount" type="number" min="1" max="20" value="5"></div>
+    <div><label for="driverCount">Easy driver swings (program workouts)</label><input id="driverCount" type="number" min="1" max="20" value="5"></div>
   </div>
-  <p class="note">Defaults are 20 seconds between swings, 35 seconds between phases, 10 swings per weighted implement, and 5 swings in each driver phase. Warm-up exercise durations are built into the routine.</p>
+  <p class="note">Baseline uses 10 swings per weight and 5 per driver phase. Programs use their own sets and recovery; the full-speed pre-training driver phase always has 5 swings.</p>
 </section>
 <p class="note">Your data stays in this browser on this phone using local storage. Export or share CSV to back it up. No Google login or Drive access is built in. Speech recognition support varies by browser; manual entry remains available.</p>
 </div>
@@ -145,9 +156,10 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   <input id="importSessions" type="file" accept=".csv,.json,text/csv,application/json">
   <p id="importStatus" class="note" role="status">Imported sessions are saved in this browser.</p>
  </div>
- <div class="panel"><h2>Speed by setup</h2><p class="note">For each setup, a session's average uses its top three swings (or all available if fewer than three). Weekly averages give each session equal weight. Driver analysis uses final driver swings; easy and manual driver swings are excluded because they are not marked as final. Trend compares the latest week with the previous recorded week.</p><div id="analysisSummary"></div></div>
+ <div class="panel"><h2>Speed by setup</h2><p class="note">For each setup, a session's average uses its top three swings (or all available if fewer than three). Weekly averages give each session equal weight. Driver charts use final driver swings; easy and manual driver swings are excluded. Final-driver readings can be affected by fatigue: use rested progress checks below for longer-term driver comparisons.</p><div id="analysisSummary"></div></div>
  <div class="panel"><h2>Weekly speed</h2><p class="note">Weekly averages and fastest swings by setup. Scroll sideways for more weeks; each chart uses its own speed scale.</p><div class="chart-key" aria-hidden="true"><span>Average</span><span class="peak">Peak</span></div><div id="weeklyAnalysis"></div></div>
- <div class="panel"><h2>Driver transfer</h2><p class="note">Compares the top-three averages of final and easy driver swings in the same guided session.</p><div id="transferAnalysis"></div></div>
+ <div class="panel"><h2>Training profile</h2><div id="profileAnalysis"></div></div>
+ <div class="panel"><h2>Immediate driver response</h2><p class="note">Compares top-three averages of full-speed pre-training and final driver swings. This can reflect fatigue or temporary potentiation; older warm-up-only comparisons are excluded.</p><div id="transferAnalysis"></div></div>
 </section>
 </main>
 <script>
@@ -167,35 +179,111 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   {name:'Golf-posture rotations',duration:45,symbol:'🏌️',instruction:'Get into golf posture and rotate your shoulders without forcing the range.'},
   {name:'Progressive practice swings',duration:60,symbol:'⛳',instruction:'Start easy and gradually build to normal speed. No all-out swings yet.'}
  ];
- const phases=[
+ const phaseTemplates=[
   {type:'warmup',name:'Guided warm-up',symbol:'🔥',instruction:'Complete each movement. Tap GO when ready for each exercise.'},
-  {type:'driver-pre',name:'Easy driver swings',mode:'Driver',symbol:'🏌️',instruction:'A few relaxed driver swings to establish your pre-training speed. Do not chase speed.'},
+  {type:'driver-easy',name:'Easy driver swings',mode:'Driver',symbol:'🏌️',instruction:'Make relaxed, controlled driver swings. Do not chase speed.'},
+  {type:'driver-pre',name:'Full-speed pre-training driver swings',mode:'Driver',symbol:'🏌️',instruction:'Make five full-speed driver swings with recovery. These establish your pre-training benchmark.'},
   {type:'weight',name:'Light · 240g',mode:'Light · 240g',symbol:'🟢',instruction:'Fast, relaxed swings with the light trainer.'},
   {type:'weight',name:'Medium · 275g',mode:'Medium · 275g',symbol:'🟡',instruction:'Make athletic swings. Maintain your rhythm and full recovery.'},
   {type:'weight',name:'Heavy · 325g',mode:'Heavy · 325g',symbol:'🔵',instruction:'Move the heavier trainer quickly without forcing the motion.'},
   {type:'driver-post',name:'Final driver swings',mode:'Driver',symbol:'🏌️',instruction:'Return to the driver. These readings show whether speed transfers after training.'}
  ];
+ let phases=phaseTemplates.map(p=>({...p})),activePlan=null,timerKind=null,timerDone=null;
+ const weightModes=['Light · 240g','Medium · 275g','Heavy · 325g'];
+ function sessionStats(session,mode,phase){
+  const shots=(session.shots||[]).filter(s=>validImportedShot(s)&&s.mode===mode&&(!phase||s.phase===phase)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)),values=shots.map(s=>Number(s.value));
+  if(!values.length)return null;const avg=mean(values),sd=Math.sqrt(mean(values.map(v=>(v-avg)**2))),sets=new Map();for(const shot of shots){const key=Number.isInteger(shot.phaseIndex)&&shot.phaseIndex>=0?'phase:'+shot.phaseIndex:'legacy:'+(shot.phase||'');if(!sets.has(key))sets.set(key,[]);sets.get(key).push(Number(shot.value));}const drops=[...sets.values()].filter(v=>v.length>=6).map(v=>mean(v.slice(0,3))-mean(v.slice(-3)));
+  return {count:values.length,top:topThreeAverage(values),avg,peak:Math.max(...values),sd,drop:drops.length?mean(drops):null,last:Date.parse(shots[shots.length-1].time)};
+ }
+ function trainingProfile(history){
+  const sessionLast=s=>Math.max(0,...(s.shots||[]).map(x=>Date.parse(x.time)||0)),ordered=[...history].sort((a,b)=>sessionLast(a)-sessionLast(b));
+  const complete=ordered.filter(s=>weightModes.every(mode=>(sessionStats(s,mode)||{}).count>=10)&&(sessionStats(s,'Driver','Final driver swings')||{}).count>=5);
+  const usable=ordered.filter(s=>weightModes.every(mode=>(sessionStats(s,mode)||{}).count>=3)&&(sessionStats(s,'Driver','Final driver swings')||{}).count>=3);
+  const recent=usable.slice(-4),metrics={};for(const mode of [...weightModes,'Driver']){const samples=recent.map(s=>sessionStats(s,mode,mode==='Driver'?'Final driver swings':null)).filter(Boolean);if(samples.length)metrics[mode]={top:mean(samples.map(x=>x.top)),avg:mean(samples.map(x=>x.avg)),peak:Math.max(...samples.map(x=>x.peak)),sd:mean(samples.map(x=>x.sd)),drop:samples.filter(x=>x.drop!==null).length?mean(samples.filter(x=>x.drop!==null).map(x=>x.drop)):null,samples:samples.length};}
+  const allDates=history.flatMap(s=>(s.shots||[]).filter(validImportedShot).map(x=>Date.parse(x.time))),last=allDates.length?Math.max(...allDates):null;
+  return {complete,usable,metrics,last,days:last===null?null:Math.max(0,(Date.now()-last)/86400000)};
+ }
+ const programs={foundation:'Foundation',spectrum:'Full Speed Spectrum',heavy:'Heavy Hitter',neural:'Neural Drive',cruiser:'Cruiser',flex:'Flex'};
+ const preferenceIds=['trainingGoal','experience','maxIntent','heavyControl','strengthBackground','season','availableTime','armConcern','programChoice','flexFocus','readiness','blockAction','assessmentRested'];
+ function readPreferences(){const result={};for(const id of preferenceIds)result[id]=$(id).value;return result;}
+ function rankedPrograms(history,prefs){
+  const score={foundation:2,spectrum:3,heavy:1,neural:1,cruiser:0,flex:0},why={foundation:['balanced introduction'],spectrum:['balanced loading'],heavy:['heavier loading'],neural:['lighter, maximum-intent work'],cruiser:['short maintenance format'],flex:['user-selected focus']};
+  const add=(id,n,reason)=>{score[id]+=n;why[id].push(reason);};
+  if(prefs.experience==='new')add('foundation',4,'new to speed training');else add('spectrum',1,'prior speed-training experience');
+  const priority={driver:['neural','maximum driver speed'],force:['heavy','force-production work'],both:['spectrum','speed and strength'],maintenance:['cruiser','maintenance'],intro:['foundation','balanced introduction']},chosen=priority[prefs.trainingGoal]||priority.intro;add(chosen[0],20,'your primary goal is '+chosen[1]);
+  if(prefs.maxIntent==='yes')add('neural',2,'you reported difficulty expressing maximum intent');if(prefs.strengthBackground==='regular')add('heavy',1,'regular strength-training background');
+  if(prefs.heavyControl==='difficult'){score.heavy-=5;why.heavy.push('you reported difficulty controlling the heavier trainer');}
+  if(prefs.season==='inseason'||prefs.trainingGoal==='maintenance')add('cruiser',5,'in-season or maintenance preference');if(prefs.availableTime==='short')add('cruiser',4,'limited time');
+  const completed=history.filter(s=>s.programComplete&&s.prescription&&programs[s.prescription.programId]);if(completed.length>=6)add('spectrum',1,'at least six completed program sessions');
+  for(const id of Object.keys(programs)){const checks=history.filter(s=>s.assessmentComplete&&s.prescription&&s.prescription.programId===id&&s.assessmentResults&&Number.isFinite(s.assessmentResults.Driver)).sort((a,b)=>Date.parse(a.prescription.assessedAt)-Date.parse(b.prescription.assessedAt));if(checks.length>=2){const change=checks[checks.length-1].assessmentResults.Driver-checks[checks.length-2].assessmentResults.Driver;if(change>0)add(id,1,'prior rested assessments improved');}}
+  return Object.keys(programs).map(id=>({id,name:programs[id],score:score[id],reason:why[id].join('; ')})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+ }
+ function programSets(id,level,prefs){
+  const L=weightModes[0],M=weightModes[1],H=weightModes[2],stage=Math.max(-1,Math.min(2,level));
+  const set=(mode,reps,rest)=>({mode,reps:Math.max(3,reps),rest});let sets;
+  if(id==='foundation')sets=[set(L,5+stage,25),set(M,5+stage,25),set(H,5+stage,30),set(L,4,25)];
+  else if(id==='spectrum')sets=[set(H,4+stage,35),set(L,4+stage,30),set(M,4,30),set(H,4,35),set(L,4+stage,30)];
+  else if(id==='heavy')sets=[set(M,4,35),set(H,5+stage,55),set(L,4,35),set(H,5+stage,55),set(H,4,55)];
+  else if(id==='neural')sets=[set(L,5+stage,50),set(M,4,50),set(L,5+stage,50),set(L,4+stage,50)];
+  else if(id==='cruiser')sets=prefs.availableTime==='short'?[set(L,4,30),set(H,4,35)]:[set(L,4,30),set(M,4,30),set(H,4,35)];
+  else if(prefs.flexFocus==='overload')sets=[set(M,4,30),set(H,5+stage,40),set(L,4,30),set(H,5,40)];
+  else if(prefs.flexFocus==='overspeed')sets=[set(L,5+stage,40),set(M,4,35),set(L,5,40),set(L,4,40)];
+  else sets=[set(L,5,30),set(H,5,35),set(M,5+stage,30),set(L,4,30)];
+  return sets;
+ }
+ function lastProgram(history,id){return [...history].filter(s=>s.prescription&&s.prescription.programId===id&&s.prescription.blockId).sort((a,b)=>(Date.parse(b.prescription.startedAt)||0)-(Date.parse(a.prescription.startedAt)||0))[0];}
+ function progression(history,blockId,id){
+  const byNumber=new Map();for(const s of history){const p=s.prescription;if(s.programComplete&&p&&p.blockId===blockId&&p.programId===id)byNumber.set(Number(p.sessionNumber),s);}const recent=[...byNumber.entries()].sort((a,b)=>a[0]-b[0]).slice(-2).map(x=>x[1]),previous=recent.length?Number(recent[recent.length-1].prescription.progressionLevel)||0:0;
+  if(id==='cruiser'||recent.length<2)return {outcome:'Maintain',level:previous,reason:id==='cruiser'?'Cruiser maintains volume.':'Two completed workouts are needed for a comparison.'};
+  const deltas=[];for(const mode of weightModes){const a=sessionStats(recent[0],mode),b=sessionStats(recent[1],mode);if(a&&b&&a.count>=3&&b.count>=3)deltas.push(b.top-a.top);}if(!deltas.length)return {outcome:'Maintain',level:previous,reason:'The last two workouts lack comparable trainer readings.'};
+  const avg=mean(deltas);if(avg<=-2||deltas.some(d=>d<=-3))return {outcome:'Regress',level:Math.max(-1,previous-1),reason:'Recent comparable top-three trainer speeds declined.'};
+  if(avg>=.5&&deltas.every(d=>d>=-1.5))return {outcome:'Progress',level:Math.min(2,previous+1),reason:'Recent comparable trainer speeds improved without a large decline in another setup.'};
+  return {outcome:'Maintain',level:previous,reason:'Recent comparable trainer speeds were mixed or similar.'};
+ }
+ function generatePlan(history,preValues=[],fixed=null){
+  const profile=trainingProfile(history),prefs=fixed?fixed.prefs:readPreferences(),ranking=rankedPrograms(history,prefs),baseline=profile.complete.length<2;
+  if(baseline)return {baseline:true,emphasis:'Baseline',sets:weightModes.map(mode=>({mode,reps:10,rest:20})),profile,prefs,ranking,explanation:'Baseline '+profile.complete.length+'/2 complete: record 10 swings per weight and 5 final driver swings in two sessions before starting a program.'};
+  let latest=[...history].filter(s=>s.prescription&&s.prescription.blockId).sort((a,b)=>(Date.parse(b.prescription.startedAt)||0)-(Date.parse(a.prescription.startedAt)||0))[0],id=fixed?fixed.programId:(prefs.programChoice==='auto'?(latest&&prefs.blockAction!=='new'?latest.prescription.programId:ranking[0].id):prefs.programChoice);if(!programs[id])id=ranking[0].id;
+  latest=lastProgram(history,id);let blockId=fixed?fixed.blockId:(prefs.blockAction==='new'?null:(latest&&latest.prescription.blockId));const completed=new Set(blockId?history.filter(s=>s.programComplete&&s.prescription&&s.prescription.blockId===blockId).map(s=>Number(s.prescription.sessionNumber)):[]);let nextNumber=1;while(completed.has(nextNumber))nextNumber++;const number=fixed?fixed.sessionNumber:nextNumber;
+  const assessments=history.filter(s=>s.assessmentComplete&&s.prescription&&s.prescription.blockId===blockId),due=number>12&&!assessments.some(s=>s.prescription.assessmentMilestone===12)?12:number>6&&!assessments.some(s=>s.prescription.assessmentMilestone===6)?6:null;
+  if(!fixed&&blockId&&due){const ready=prefs.assessmentRested==='yes'&&(profile.days===null||profile.days>=2),swingRest=Math.max(45,Number($('restSeconds').value)||20),transitionRest=Math.max(60,Number($('transitionSeconds').value)||35);return {baseline:false,assessment:true,blocked:!ready,programId:id,emphasis:programs[id]+' assessment',blockId,assessmentMilestone:due,sessionNumber:number,sets:weightModes.map(mode=>({mode,reps:5,rest:swingRest})),rest:swingRest,transitionRest,prefs,ranking,profile,explanation:ready?'Rested assessment after workout '+due+': five driver, light, medium, and heavy swings. Use the standard warm-up and at least '+swingRest+' seconds between measured swings and '+transitionRest+' seconds between phases. Skipping recovery invalidates the assessment.':'A separate rested assessment is due after workout '+due+'. Wait at least 48 hours after the last recorded swing and confirm you are rested before starting it.'};}
+  if(!fixed&&number>12)return {baseline:false,blocked:true,programId:id,blockId,sessionNumber:number,prefs,ranking,profile,explanation:programs[id]+' block complete. Review the progress checks and select Start a new block to repeat or choose another program.'};
+  const progress=fixed&&fixed.progression?fixed.progression:progression(history,blockId,id);let sets=programSets(id,progress.level,prefs),readiness='Normal workout',reason='No additional recovery signal.';
+  const comparable=history.filter(s=>s.assessmentComplete&&s.assessmentResults&&Number.isFinite(s.assessmentResults.Driver)).map(s=>s.assessmentResults.Driver),pre=preValues.length>=3?topThreeAverage(preValues):null;
+  let low=false;if(pre!==null&&comparable.length>=4){const avg=mean(comparable),sd=Math.sqrt(mean(comparable.map(v=>(v-avg)**2)));low=pre<avg-Math.max(2,2*sd);}
+  const recent=profile.usable.slice(-2),drops=recent.map(s=>weightModes.map(mode=>sessionStats(s,mode)).filter(x=>x&&x.drop!==null).map(x=>x.drop)).filter(a=>a.length>0),repeatedDrop=drops.length===2&&drops.every(a=>mean(a)>=3);
+  if(prefs.readiness==='poor'){readiness='Reschedule recommended';reason='You reported poor recovery; rescheduling is recommended. If you continue, this is a shorter session.';sets=sets.map(s=>({...s,reps:Math.max(3,Math.ceil(s.reps*.6))}));}
+  else if(profile.days!==null&&profile.days<1){readiness='Recovery-oriented';reason='The last recorded swing was less than 24 hours ago. Consider rescheduling.';sets=sets.map(s=>({...s,reps:Math.max(3,Math.ceil(s.reps*.6))}));}
+  else if(prefs.readiness==='tired'||(low&&repeatedDrop)){readiness='Reduced volume';reason=prefs.readiness==='tired'?'You reported feeling tired.':'Today’s pre-test is below your rested range and the last two usable sessions showed drop-off.';sets=sets.map(s=>({...s,reps:Math.max(3,s.reps-1)}));}
+  const setText=sets.map(s=>s.mode.split(' · ')[0]+' '+s.reps).join(' → ');
+  return {baseline:false,programId:id,emphasis:programs[id],blockId,sessionNumber:number,sets,rest:Math.max(...sets.map(s=>s.rest)),profile,prefs,ranking,readiness,progression:progress,explanation:programs[id]+' · workout '+number+'/12 · '+readiness+'. '+reason+' Progression: '+progress.outcome+' ('+progress.reason+') Sets: '+setText+'.'+(prefs.heavyControl==='difficult'?' You reported difficulty controlling the heavy trainer; choose a comfortable program and stop if control deteriorates.':'')+(low?' Pre-driver speed was below your recorded rested range; this can reflect measurement or day-to-day variation.':'')};
+ }
+ function planPhases(plan){const find=type=>phaseTemplates.find(p=>p.type===type),weighted=plan.sets.map((set,i)=>({...phaseTemplates.find(p=>p.mode===set.mode),name:(plan.assessment?'Assessment · ':'')+set.mode+' · set '+(i+1)+'/'+plan.sets.length,target:set.reps,rest:set.rest})),pre={...find('driver-pre'),...(plan.assessment?{rest:plan.rest}: {})};return [{...find('warmup')},{...find('driver-easy')},pre,...weighted,...(plan.assessment?[]:[{...find('driver-post')}])];}
+ function prescriptionFor(plan,startedAt,benchmark){return {baseline:plan.baseline,assessment:!!plan.assessment,assessmentMilestone:plan.assessmentMilestone||null,assessmentRest:plan.assessment?plan.rest:null,assessmentTransition:plan.assessment?plan.transitionRest:null,emphasis:plan.emphasis,programId:plan.programId||null,blockId:plan.blockId||null,sessionNumber:plan.sessionNumber||null,progressionLevel:plan.progression?plan.progression.level:0,progressionOutcome:plan.progression?plan.progression.outcome:'',sets:plan.sets,order:plan.sets.map(s=>s.mode),readiness:plan.readiness||'Baseline',prefs:plan.prefs,explanation:plan.explanation,driverBenchmark:benchmark,restedAssessment:!!plan.assessment,assessedAt:plan.assessment&&benchmark!==null?new Date().toISOString():null,startedAt};}
+ function updatePlanPreview(){if(sessionActive&&activePlan){$('planPreview').textContent=activePlan.explanation;return;}const plan=generatePlan([...sessions,current]);$('startGuided').textContent=plan.assessment?'Start rested assessment':'Create training session';$('planPreview').textContent=plan.explanation;$('recommendations').innerHTML=plan.baseline?'Program recommendations unlock after two baseline sessions.':'Recommended programs: '+plan.ranking.slice(0,3).map((r,i)=>(i+1)+'. '+esc(r.name)+' ('+esc(r.reason)+')').join(' · ')+(plan.prefs.armConcern!=='none'?' · Arm concern noted; unilateral training is unavailable.':'');}
+ function storedPreferences(){const prefs=readPreferences();delete prefs.readiness;delete prefs.blockAction;delete prefs.assessmentRested;return prefs;}
+ function applyPreferences(prefs){if(!prefs||typeof prefs!=='object')return;const legacyGoals={balanced:'both',speed:'driver',heavy:'force'};for(const id of preferenceIds)if(id!=='readiness'&&id!=='blockAction'&&id!=='assessmentRested'&&typeof prefs[id]==='string')$(id).value=id==='trainingGoal'?(legacyGoals[prefs[id]]||prefs[id]):prefs[id];}
  function load(){
-  try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');sessions=Array.isArray(d.sessions)?d.sessions:[];if(d.current&&Array.isArray(d.current.shots)){current=d.current;if(!Array.isArray(current.events))current.events=[];}}
+  try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');sessions=Array.isArray(d.sessions)?d.sessions:[];if(d.current&&Array.isArray(d.current.shots)){current=d.current;if(!Array.isArray(current.events))current.events=[];}applyPreferences(d.settings);}
   catch(e){}
  }
- function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({sessions,current}));}catch(e){setStatus('Local save failed. Export your CSV now.',false);}}
+ function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({sessions,current,settings:storedPreferences()}));}catch(e){setStatus('Local save failed. Export your CSV now.',false);}}
  function setStatus(msg,live=listening){$('statusText').textContent=msg;$('dot').classList.toggle('live',!!live);}
  function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
- function logEvent(type,detail=''){current.events.push({time:new Date().toISOString(),type,detail,phase:phaseIndex>=0?phases[phaseIndex].name:''});save();}
+ function logEvent(type,detail=''){current.events.push({time:new Date().toISOString(),type,detail,phase:phaseIndex>=0&&phases[phaseIndex]?phases[phaseIndex].name:''});save();}
  function getMode(){return sessionActive&&phaseIndex>=0&&phases[phaseIndex].mode?phases[phaseIndex].mode:$('mode').value;}
  function addShot(value,source,heard=''){
   const n=Math.round(Number(value));if(!Number.isFinite(n)||n<40||n>160)return false;
-  if(sessionActive&&phaseIndex>=0&&resting){setStatus('Rest timer active — reading ignored.',listening);return false;}
+  if(sessionActive&&(resting||paused||phaseState==='complete'||phaseIndex<0||phases[phaseIndex].type==='warmup')){setStatus('Reading ignored until the current phase is ready.',listening);return false;}
   const now=Date.now(),m=getMode(),p=sessionActive&&phaseIndex>=0?phases[phaseIndex].name:'Manual';
   current.shots.unshift({id:now+'-'+Math.random().toString(16).slice(2),value:n,mode:m,time:new Date(now).toISOString(),source,heard,phase:p,phaseIndex:sessionActive?phaseIndex:-1});
   lastAcceptedAt=now;lastAcceptedValue=n;
   $('latest').innerHTML=`${n} <span class="unit">mph</span>`;$('heard').textContent=heard?`Heard: “${heard}” · ${source}`:`Manual entry · ${source}`;
   save();render();
-  if(sessionActive&&phaseIndex>=0&&['driver-pre','weight','driver-post'].includes(phases[phaseIndex].type))onGuidedShot();
+  if(sessionActive&&phaseIndex>=0&&['driver-easy','driver-pre','weight','driver-post'].includes(phases[phaseIndex].type))onGuidedShot();
   return true;
  }
- function undo(id){current.shots=current.shots.filter(s=>String(s.id)!==String(id));save();render();}
+ function undo(id){const removed=current.shots.find(s=>String(s.id)===String(id));current.shots=current.shots.filter(s=>String(s.id)!==String(id));if(removed&&(current.programComplete||current.assessmentComplete)){current.programComplete=false;current.assessmentComplete=false;current.sessionUpdatedAt=new Date().toISOString();$('sessionStatus').textContent='A reading was removed; this step or assessment will repeat.';}if(removed&&removed.phase==='Full-speed pre-training driver swings')updateDriverBenchmark();save();render();if(!sessionActive)updatePlanPreview();}
  function renderAdjustment(){
   const shot=current.shots[0];
   if(!shot){adjustedShotId=null;adjustedValue=null;$('adjustValue').textContent='\u2014';$('adjustDown').disabled=true;$('adjustUp').disabled=true;$('saveAdjustment').disabled=true;$('adjustStatus').textContent='Log a swing to adjust its speed.';return;}
@@ -203,7 +291,8 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   $('adjustValue').textContent=adjustedValue+' mph';$('adjustDown').disabled=adjustedValue<=40;$('adjustUp').disabled=adjustedValue>=160;$('saveAdjustment').disabled=adjustedValue===shot.value;
  }
  function adjustLast(delta){if(!current.shots[0]||current.shots[0].id!==adjustedShotId)return;adjustedValue=Math.max(40,Math.min(160,adjustedValue+delta));$('adjustStatus').textContent='Tap Save to update the last swing.';renderAdjustment();}
- function saveLastAdjustment(){const shot=current.shots[0];if(!shot||shot.id!==adjustedShotId||adjustedValue===shot.value)return;shot.value=adjustedValue;save();render();$('adjustStatus').textContent='Last swing updated.';}
+ function updateDriverBenchmark(){if(!current.prescription)return;const speeds=current.shots.filter(s=>s.phase==='Full-speed pre-training driver swings').map(s=>Number(s.value));current.prescription.driverBenchmark=speeds.length>=3?topThreeAverage(speeds):null;if(current.prescription.driverBenchmark===null)current.prescription.restedAssessment=false;current.prescriptionUpdatedAt=new Date().toISOString();}
+ function saveLastAdjustment(){const shot=current.shots[0];if(!shot||shot.id!==adjustedShotId||adjustedValue===shot.value)return;shot.value=adjustedValue;shot.updatedAt=new Date().toISOString();if(shot.phase==='Full-speed pre-training driver swings')updateDriverBenchmark();if(current.assessmentComplete){current.assessmentResults=assessmentResults(current);current.sessionUpdatedAt=new Date().toISOString();}save();render();$('adjustStatus').textContent='Last swing updated.';}
  function render(){
   const latest=current.shots[0];$('latest').innerHTML=latest?latest.value+' <span class="unit">mph</span>':'\u2014 <span class="unit">mph</span>';$('heard').textContent=latest?(latest.heard?'Heard: \u201c'+latest.heard+'\u201d \u00b7 '+latest.source:'Manual entry \u00b7 '+latest.source):'Waiting for a reading';renderAdjustment();
   const selected=current.shots.filter(s=>s.mode===$('mode').value),sorted=selected.map(s=>s.value).sort((a,b)=>b-a),averageShots=selected.filter(s=>s.mode!=='Driver'||s.phase==='Final driver swings').map(s=>Number(s.value));
@@ -252,19 +341,19 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
  function fmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
  function clearTimer(){if(timerHandle)clearInterval(timerHandle);timerHandle=null;}
  function runTimer(seconds,kind,onDone){
-  clearTimer();timerDuration=seconds*1000;remainingMs=timerDuration;timerEnd=Date.now()+timerDuration;resting=kind==='rest';$('warmupTimerWrap').classList.remove('hidden');$('timer').textContent=fmt(remainingMs);$('timerBar').style.width='0%';$('timerState').textContent=kind==='rest'?'Recovery — wait for the ready chime.':'Tap GO to begin this movement.';
+  clearTimer();timerKind=kind;timerDone=onDone||null;timerDuration=seconds*1000;remainingMs=timerDuration;timerEnd=Date.now()+timerDuration;resting=kind==='rest';$('warmupTimerWrap').classList.remove('hidden');$('timer').textContent=fmt(remainingMs);$('timerBar').style.width='0%';$('timerState').textContent=kind==='rest'?'Recovery — wait for the ready chime.':'Tap GO to begin this movement.';
   if(kind==='rest'){$('skipRestBtn').disabled=false;$('restLabel').textContent='Recovery period — next swing locked out.';setStatus('Rest period active — waiting for recovery timer.',listening);}
   else {$('skipRestBtn').disabled=true;}
-  timerHandle=setInterval(()=>{remainingMs=Math.max(0,timerEnd-Date.now());$('timer').textContent=fmt(remainingMs);$('timerBar').style.width=((timerDuration-remainingMs)/timerDuration*100)+'%';if(remainingMs<=0){clearTimer();resting=false;$('skipRestBtn').disabled=true;chime();$('timerState').textContent=kind==='rest'?'Ready — take your next swing.':'Complete — advance when ready.';if(kind==='rest'){setStatus('Ready for next swing.',listening);$('restLabel').textContent='Ready for next swing.';}if(onDone)onDone();}},200);
+  timerHandle=setInterval(()=>{remainingMs=Math.max(0,timerEnd-Date.now());$('timer').textContent=fmt(remainingMs);$('timerBar').style.width=((timerDuration-remainingMs)/timerDuration*100)+'%';if(remainingMs<=0){clearTimer();resting=false;timerDone=null;$('skipRestBtn').disabled=true;chime();$('timerState').textContent=kind==='rest'?'Ready — take your next swing.':'Complete — advance when ready.';if(kind==='rest'){setStatus('Ready for next swing.',listening);$('restLabel').textContent='Ready for next swing.';}if(onDone)onDone();}},200);
  }
  function setPhaseUI(){
-  const p=phases[phaseIndex];if(!p)return;
+  const p=phases[phaseIndex];if(!p)return;phaseState='active';
   $('phaseLabel').textContent='PHASE '+(phaseIndex+1)+' OF '+phases.length;$('phasePill').textContent=p.type==='warmup'?'Warm-up':p.mode;
   $('phaseSymbol').textContent=p.symbol;$('phaseTitle').textContent=p.name;$('phaseInstruction').textContent=p.instruction;
   $('warmupTimerWrap').classList.add('hidden');$('swingProgressWrap').classList.add('hidden');
   $('goBtn').disabled=false;$('skipPhaseBtn').disabled=false;$('pauseBtn').disabled=false;$('endBtn').disabled=false;$('skipRestBtn').disabled=true;
   if(p.type==='warmup'){warmupIndex=0;showWarmupExercise();}
-  else {$('swingProgressWrap').classList.remove('hidden');phaseSwingCount=0;updateSwingProgress();$('goBtn').textContent='Start listening';$('restLabel').textContent=p.type==='driver-pre'?'Easy swings · no enforced rest':p.type==='driver-post'?'Final driver swings · 20 sec recovery':'10 swings · 20 sec recovery';}
+  else {$('swingProgressWrap').classList.remove('hidden');phaseSwingCount=0;updateSwingProgress();$('goBtn').textContent='Start listening';$('restLabel').textContent=p.type==='driver-easy'?'Easy swings · no enforced rest':phaseTarget(p)+' swings · recovery between swings';}
  }
  let warmupIndex=0,warmupRunning=false;
  function showWarmupExercise(){
@@ -273,44 +362,48 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   $('warmupTimerWrap').classList.remove('hidden');$('swingProgressWrap').classList.add('hidden');$('timer').textContent=fmt(w.duration*1000);$('timerBar').style.width='0%';$('timerState').textContent=`${w.duration} seconds · Tap GO when ready.`;$('goBtn').textContent='GO';$('goBtn').disabled=false;
   logEvent('Warm-up exercise shown',w.name);
  }
+ function phaseTarget(p){if(p.type==='driver-pre'||p.type==='driver-post')return 5;if(p.type==='weight')return p.target||10;if(activePlan&&(activePlan.baseline||activePlan.assessment))return 5;return Math.max(1,Math.min(20,Number($('driverCount').value)||5));}
  function updateSwingProgress(){
-  const p=phases[phaseIndex],target=p.type==='weight'?Number($('weightCount').value)||10:Number($('driverCount').value)||5;
+  const p=phases[phaseIndex],target=phaseTarget(p);
   $('swingProgress').textContent=phaseSwingCount+' / '+target;$('swingBar').style.width=(phaseSwingCount/target*100)+'%';
  }
  function onGuidedShot(){
-  phaseSwingCount++;updateSwingProgress();const p=phases[phaseIndex],target=p.type==='weight'?Number($('weightCount').value)||10:Number($('driverCount').value)||5;
+  phaseSwingCount++;updateSwingProgress();const p=phases[phaseIndex],target=phaseTarget(p);
   logEvent('Swing captured',`${p.name}: ${phaseSwingCount}/${target}`);
-  if(phaseSwingCount>=target){clearTimer();resting=false;$('restLabel').textContent='Set complete.';chime();setTimeout(()=>{if(sessionActive&&!paused)advancePhase();},700);return;}
-  if(p.type==='weight'||p.type==='driver-post'){runTimer(Number($('restSeconds').value)||20,'rest');}
+  if(phaseSwingCount>=target){clearTimer();resting=false;phaseState='complete';$('restLabel').textContent='Set complete.';chime();setTimeout(()=>{if(sessionActive&&!paused&&phaseState==='complete')advancePhase();},700);return;}
+  if(p.type!=='driver-easy'){runTimer(Math.max(p.rest||20,Number($('restSeconds').value)||20),'rest');}
   else {$('restLabel').textContent='Easy swing recorded. Take your time; next swing when ready.';setStatus('Reading recorded. Ready for another easy swing.',listening);}
  }
  function advancePhase(){
-  clearTimer();resting=false;
+  clearTimer();resting=false;remainingMs=0;timerDone=null;
+  if(phaseIndex>=0&&phases[phaseIndex].type==='driver-pre'&&activePlan){const pre=current.shots.filter(s=>s.phase==='Full-speed pre-training driver swings').map(s=>Number(s.value));if(!activePlan.baseline&&!activePlan.assessment){activePlan=generatePlan(sessions,pre,{prefs:activePlan.prefs,programId:activePlan.programId,blockId:activePlan.blockId,sessionNumber:activePlan.sessionNumber,progression:activePlan.progression});phases=planPhases(activePlan);}const benchmark=pre.length>=3?topThreeAverage(pre):null;current.prescription=prescriptionFor(activePlan,current.prescription.startedAt,benchmark);current.prescriptionUpdatedAt=new Date().toISOString();logEvent('Driver benchmark',benchmark===null?'Unavailable: fewer than three full-speed readings':benchmark.toFixed(1)+' mph top-three average');logEvent('Workout prescription',activePlan.explanation);updatePlanPreview();}
   if(phaseIndex<0){phaseIndex=0;}else{logEvent('Phase completed',phases[phaseIndex].name);phaseIndex++;}
   if(phaseIndex>=phases.length){finishSession();return;}
   setPhaseUI();
-  if(phaseIndex>1){const transition=Number($('transitionSeconds').value)||35;$('goBtn').disabled=true;$('goBtn').textContent='Transition rest';runTimer(transition,'rest',()=>{$('goBtn').disabled=false;$('goBtn').textContent='Start listening';});}
+  if(phaseIndex>1){const transition=Math.max(activePlan&&activePlan.assessment?activePlan.transitionRest:0,Number($('transitionSeconds').value)||35);$('goBtn').disabled=true;$('goBtn').textContent='Transition rest';runTimer(transition,'rest',()=>{$('goBtn').disabled=false;$('goBtn').textContent='Start listening';});}
   else {$('goBtn').textContent=phases[phaseIndex].type==='warmup'?'GO':'Start listening';if(phaseIndex===1&&!listening)startListening();}
   logEvent('Phase started',phases[phaseIndex].name);
  }
  function startGuided(){
   unlockAudio();if(sessionActive)return;
+  const proposed=generatePlan([...sessions,current]);if(proposed.blocked){$('planPreview').textContent=proposed.explanation;return;}
   if(current.shots.length||current.events.length){if(!confirm('Start a new guided session? The current session will be saved in the session history.'))return;archiveCurrent();}
-  current={id:Date.now(),name:$('sessionName').value.trim()||'Guided session',shots:[],events:[]};sessionActive=true;paused=false;phaseIndex=-1;phaseSwingCount=0;logEvent('Session started','Guided');$('sessionStatus').textContent='Guided session in progress.';$('startGuided').disabled=true;$('startManual').disabled=true;advancePhase();
+  activePlan=generatePlan(sessions);if(!activePlan.baseline&&!activePlan.blockId)activePlan.blockId='block-'+Date.now()+'-'+Math.random().toString(16).slice(2);phases=planPhases(activePlan);current={id:Date.now(),name:$('sessionName').value.trim()||'Guided session',shots:[],events:[],prescription:prescriptionFor(activePlan,new Date().toISOString(),null)};$('blockAction').value='continue';$('restSeconds').disabled=!!activePlan.assessment;$('transitionSeconds').disabled=!!activePlan.assessment;sessionActive=true;paused=false;phaseIndex=-1;phaseSwingCount=0;logEvent('Session started','Guided');logEvent('Workout prescription',activePlan.explanation);updatePlanPreview();$('sessionStatus').textContent='Guided session in progress.';$('startGuided').disabled=true;$('startManual').disabled=true;advancePhase();
   if(!listening)startListening();
  }
  function archiveCurrent(){if(current.shots.length||current.events.length)sessions.push(current);current={id:Date.now(),name:'',shots:[],events:[]};save();}
+ function assessmentResults(session){const driver=(session.shots||[]).filter(s=>s.phase==='Full-speed pre-training driver swings').map(s=>Number(s.value)),result={Driver:topThreeAverage(driver)};for(const mode of weightModes)result[mode]=topThreeAverage((session.shots||[]).filter(s=>s.mode===mode&&String(s.phase||'').startsWith('Assessment · ')).map(s=>Number(s.value)));return result;}
  function finishSession(){
-  clearTimer();resting=false;sessionActive=false;phaseState='done';stopListening();logEvent('Session completed','All phases complete');$('phaseLabel').textContent='SESSION COMPLETE';$('phasePill').textContent='Complete';$('phaseSymbol').textContent='🏁';$('phaseTitle').textContent='Training session complete';$('phaseInstruction').textContent='Export your CSV or share the session for review.';$('warmupTimerWrap').classList.add('hidden');$('swingProgressWrap').classList.add('hidden');$('goBtn').disabled=true;$('skipRestBtn').disabled=true;$('skipPhaseBtn').disabled=true;$('pauseBtn').disabled=true;$('endBtn').disabled=true;$('startGuided').disabled=false;$('startManual').disabled=false;$('sessionStatus').textContent='Session complete. Your data is saved on this phone.';save();
+  clearTimer();resting=false;sessionActive=false;phaseState='done';stopListening();const complete=!!(activePlan&&!current.events.some(e=>e.type==='Phase skipped'||(activePlan.assessment&&e.type==='Assessment recovery skipped'))&&phases.every((p,i)=>p.type==='warmup'||(current.shots||[]).filter(s=>s.phaseIndex===i).length>=phaseTarget(p)));current.programComplete=!!(complete&&!activePlan.baseline&&!activePlan.assessment);current.assessmentComplete=!!(complete&&activePlan.assessment);if(current.assessmentComplete)current.assessmentResults=assessmentResults(current);current.sessionUpdatedAt=new Date().toISOString();logEvent('Session completed',activePlan.assessment?'Separate assessment':'All phases complete');$('phaseLabel').textContent='SESSION COMPLETE';$('phasePill').textContent='Complete';$('phaseSymbol').textContent='🏁';$('phaseTitle').textContent=activePlan.assessment?'Assessment complete':'Training session complete';$('phaseInstruction').textContent='Export your CSV or share the session for review.';$('warmupTimerWrap').classList.add('hidden');$('swingProgressWrap').classList.add('hidden');$('goBtn').disabled=true;$('skipRestBtn').disabled=true;$('skipPhaseBtn').disabled=true;$('pauseBtn').disabled=true;$('endBtn').disabled=true;$('startGuided').disabled=false;$('startManual').disabled=false;$('restSeconds').disabled=false;$('transitionSeconds').disabled=false;$('sessionStatus').textContent=activePlan&&!activePlan.baseline&&!complete?(activePlan.assessment?'Assessment saved as incomplete; repeat it with all phases and prescribed recovery.':'Session saved. The program step will repeat because a phase was incomplete.'):'Session complete. Your data is saved on this phone.';save();updatePlanPreview();
  }
  function skipPhase(){if(!sessionActive)return;logEvent('Phase skipped',phases[phaseIndex]?.name||'');clearTimer();resting=false;if(phaseIndex===0){warmupIndex=warmups.length;}advancePhase();}
- function skipRest(){if(!resting)return;clearTimer();resting=false;$('timer').textContent='00:00';$('timerBar').style.width='100%';$('timerState').textContent='Rest skipped.';$('skipRestBtn').disabled=true;$('goBtn').disabled=false;$('goBtn').textContent='Start listening';$('restLabel').textContent='Rest skipped — ready when you are.';chime();setStatus('Rest skipped. Ready for next swing.',listening);}
+ function skipRest(){if(!resting)return;if(activePlan&&activePlan.assessment)logEvent('Assessment recovery skipped','Standardized assessment cannot be completed');const done=timerDone;clearTimer();resting=false;remainingMs=0;timerDone=null;$('timer').textContent='00:00';$('timerBar').style.width='100%';$('timerState').textContent='Rest skipped.';$('skipRestBtn').disabled=true;$('goBtn').disabled=false;$('goBtn').textContent='Start listening';$('restLabel').textContent='Rest skipped — ready when you are.';chime();setStatus('Rest skipped. Ready for next swing.',listening);if(done)done();}
  function pauseSession(){
   if(!sessionActive)return;
   if(!paused){paused=true;if(timerHandle){remainingMs=Math.max(0,timerEnd-Date.now());clearTimer();}stopListening();$('pauseBtn').textContent='Resume session';$('phaseInstruction').textContent='Session paused. Resume when ready.';setStatus('Session paused.',false);}
-  else{paused=false;$('pauseBtn').textContent='Pause session';if(remainingMs>0){runTimer(Math.ceil(remainingMs/1000),resting?'rest':'exercise');}if(!listening)startListening();$('phaseInstruction').textContent=phases[phaseIndex].instruction;setStatus('Session resumed.',listening);}
+  else{paused=false;$('pauseBtn').textContent='Pause session';if(phaseState==='complete'){advancePhase();return;}if(remainingMs>0){const kind=timerKind,done=timerDone;runTimer(Math.ceil(remainingMs/1000),kind,done);}if(!listening)startListening();$('phaseInstruction').textContent=phases[phaseIndex].instruction;setStatus('Session resumed.',listening);}
  }
- function endSession(){if(!sessionActive)return;if(!confirm('End this session now? Your recorded data will be saved.'))return;clearTimer();resting=false;sessionActive=false;stopListening();logEvent('Session ended early','User ended session');$('startGuided').disabled=false;$('startManual').disabled=false;$('goBtn').disabled=true;$('skipPhaseBtn').disabled=true;$('skipRestBtn').disabled=true;$('pauseBtn').disabled=true;$('endBtn').disabled=true;$('phaseTitle').textContent='Session ended';$('phaseInstruction').textContent='Your readings are saved. Export or share the CSV.';save();}
+ function endSession(){if(!sessionActive)return;if(!confirm('End this session now? Your recorded data will be saved.'))return;clearTimer();resting=false;sessionActive=false;stopListening();logEvent('Session ended early','User ended session');$('startGuided').disabled=false;$('startManual').disabled=false;$('restSeconds').disabled=false;$('transitionSeconds').disabled=false;$('goBtn').disabled=true;$('skipPhaseBtn').disabled=true;$('skipRestBtn').disabled=true;$('pauseBtn').disabled=true;$('endBtn').disabled=true;$('phaseTitle').textContent='Session ended';$('phaseInstruction').textContent='Your readings are saved. Export or share the CSV.';save();updatePlanPreview();}
  function go(){
   if(!sessionActive||paused||resting)return;
   const p=phases[phaseIndex];if(!p)return;
@@ -332,23 +425,26 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   }
   go();
  }
- function csvData(){
-  const all=[...sessions,current],rows=[['Record type','Session','Session ID','Timestamp','Phase','Mode','Speed mph','Source','Recognized speech','Event detail']];
+ function csvData(all=[...sessions,current]){
+  const rows=[['Record type','Session','Session ID','Timestamp','Phase','Mode','Speed mph','Source','Recognized speech','Event detail','Shot ID','Updated at','Event JSON','Session metadata JSON','Shot JSON']];
   all.forEach(sess=>{
-   (sess.shots||[]).slice().reverse().forEach(s=>rows.push(['swing',sess.name||'',sess.id,s.time,s.phase||'',s.mode,s.value,s.source,s.heard||'','']));
-   (sess.events||[]).forEach(e=>rows.push(['event',sess.name||'',sess.id,e.time,e.phase||'','','','','',e.type+(e.detail?': '+e.detail:'')]));
+   const metadata={};Object.keys(sess).filter(k=>!['id','name','shots','events'].includes(k)).forEach(k=>metadata[k]=sess[k]);
+   rows.push(['session',sess.name||'',sess.id,'','','','','','','','','','',JSON.stringify(metadata)]);
+   (sess.shots||[]).slice().reverse().forEach(s=>rows.push(['swing',sess.name||'',sess.id,s.time,s.phase||'',s.mode,s.value,s.source,s.heard||'','',s.id||'',s.updatedAt||'','','',JSON.stringify(s)]));
+   (sess.events||[]).forEach(e=>rows.push(['event',sess.name||'',sess.id,e.time,e.phase||'','','','','',e.type+(e.detail?': '+e.detail:''),'','',JSON.stringify(e),'']));
   });
   return rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  }
  function download(name,type,content){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);return blob;}
- function exportCSV(){const name='voice-caddie-session-'+new Date().toISOString().slice(0,10)+'.csv';download(name,'text/csv;charset=utf-8;',csvData());}
+ function exportCSV(){const name='speed-revolution-history-'+new Date().toISOString().slice(0,10)+'.csv';download(name,'text/csv;charset=utf-8;',csvData());}
+ function exportCurrentCSV(){download('speed-revolution-session-'+new Date().toISOString().slice(0,10)+'.csv','text/csv;charset=utf-8;',csvData([current]));}
  async function shareCSV(){
-  const name='voice-caddie-session-'+new Date().toISOString().slice(0,10)+'.csv',blob=new Blob([csvData()],{type:'text/csv'});
-  try{const file=new File([blob],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){await navigator.share({files:[file],title:'Voice Caddie training session'});return;}}
+  const name='speed-revolution-history-'+new Date().toISOString().slice(0,10)+'.csv',blob=new Blob([csvData()],{type:'text/csv'});
+  try{const file=new File([blob],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){await navigator.share({files:[file],title:'Speed Speed Revolution history'});return;}}
   catch(e){if(e.name==='AbortError')return;}
   exportCSV();alert('Your browser does not support file sharing here. The CSV was downloaded; use the iPhone share sheet from Files to save it to Drive or share it.');
  }
- function backup(){download('voice-caddie-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify({exportedAt:new Date().toISOString(),sessions:[...sessions,current]},null,2));}
+ function backup(){download('voice-caddie-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify({exportedAt:new Date().toISOString(),sessions:[...sessions,current],settings:storedPreferences()},null,2));}
  function parseImportCSV(text){
   const rows=[];let row=[],field='',quoted=false;
   for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}
@@ -356,35 +452,41 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   if(quoted)throw Error('Unclosed quoted field.');if(field||row.length){row.push(field);rows.push(row);}if(!rows.length)throw Error('The CSV is empty.');
   const headers=rows.shift().map(x=>x.replace(/^\uFEFF/,'').trim().toLowerCase()),index=name=>headers.indexOf(name);
   ['record type','session id','timestamp','mode','speed mph'].forEach(name=>{if(index(name)<0)throw Error('Missing column: '+name);});
-  const grouped=new Map();let invalid=0;
-  for(const r of rows){if(!r.some(x=>x.trim()))continue;const type=(r[index('record type')]||'').trim().toLowerCase();if(type!=='swing')continue;
-   const id=(r[index('session id')]||'').trim(),time=r[index('timestamp')]||'',mode=(r[index('mode')]||'').trim(),raw=(r[index('speed mph')]||'').trim(),value=Number(raw);
-   if(!id||!mode||!raw||!Number.isFinite(value)||value<40||value>160||!Number.isFinite(Date.parse(time))){invalid++;continue;}
-   if(!grouped.has(id))grouped.set(id,{id,name:index('session')>=0?r[index('session')]||'':'',shots:[],events:[]});
-   grouped.get(id).shots.push({id:'import-'+Date.now()+'-'+Math.random().toString(16).slice(2),time,mode,value,phase:index('phase')>=0?r[index('phase')]||'':'',source:index('source')>=0?r[index('source')]||'Imported':'Imported',heard:index('recognized speech')>=0?r[index('recognized speech')]||'':''});
+  const grouped=new Map(),get=(r,name)=>index(name)>=0?r[index(name)]||'':'';let invalid=0;
+  for(const r of rows){if(!r.some(x=>x.trim()))continue;const type=get(r,'record type').trim().toLowerCase();if(!['session','swing','event'].includes(type))continue;
+   const id=get(r,'session id').trim(),time=get(r,'timestamp');if(!id){invalid++;continue;}
+   if(!grouped.has(id))grouped.set(id,{id,name:get(r,'session'),shots:[],events:[]});const session=grouped.get(id);
+   if(type==='session'){if(get(r,'session metadata json')){const metadata=JSON.parse(get(r,'session metadata json'));if(metadata&&typeof metadata==='object'&&!Array.isArray(metadata)){for(const [key,value] of Object.entries(metadata))if(!['id','name','shots','events','__proto__','constructor','prototype'].includes(key))session[key]=value;}}continue;}
+   if(type==='event'){const detail=get(r,'event detail'),split=detail.indexOf(': '),event=get(r,'event json')?JSON.parse(get(r,'event json')):{time,phase:get(r,'phase'),type:split<0?detail:detail.slice(0,split),detail:split<0?'':detail.slice(split+2)};if(event&&typeof event==='object')session.events.push(event);else invalid++;continue;}
+   const mode=get(r,'mode').trim(),raw=get(r,'speed mph').trim(),value=Number(raw);if(!mode||!raw||!Number.isFinite(value)||value<40||value>160||!Number.isFinite(Date.parse(time))){invalid++;continue;}
+   const original=get(r,'shot json')?JSON.parse(get(r,'shot json')):{};session.shots.push({...original,id:get(r,'shot id')||original.id||'',time,mode,value,phase:get(r,'phase'),source:get(r,'source')||'Imported',heard:get(r,'recognized speech'),updatedAt:get(r,'updated at')||original.updatedAt||''});
   }
   return {items:[...grouped.values()],invalid};
  }
- function shotKey(shot){return JSON.stringify([shot.time,shot.mode,shot.phase||'',Number(shot.value),shot.source||'',shot.heard||'']);}
+ function shotKey(shot){return JSON.stringify([shot.time,shot.mode,shot.phase||'',shot.source||'',shot.heard||'']);}
  function validImportedShot(s){return s&&typeof s.mode==='string'&&s.mode.trim()&&Number.isFinite(Date.parse(s.time))&&s.value!==''&&Number.isFinite(Number(s.value))&&Number(s.value)>=40&&Number(s.value)<=160;}
  async function importSessions(event){
   const input=event.target,file=input.files[0];if(!file)return;
   try{
-   const text=await file.text();let items,invalid=0;
-   if(file.name.toLowerCase().endsWith('.json')){const data=JSON.parse(text);if(!data||!Array.isArray(data.sessions))throw Error('Expected a Voice Caddie JSON backup.');items=data.sessions;}
+   const text=await file.text();let items,invalid=0,importedSettings=null;
+   if(file.name.toLowerCase().endsWith('.json')){const data=JSON.parse(text);if(!data||!Array.isArray(data.sessions))throw Error('Expected a Voice Caddie JSON backup.');items=data.sessions;importedSettings=data.settings;}
    else {const parsed=parseImportCSV(text);items=parsed.items;invalid=parsed.invalid;}
    const next=JSON.parse(JSON.stringify({sessions,current})),all=[...next.sessions,next.current];let added=0,newSessions=0;
    for(const imported of items){if(!imported||imported.id===undefined||imported.id===null||String(imported.id).trim()===''||!Array.isArray(imported.shots)){invalid++;continue;}
-    const valid=imported.shots.filter(validImportedShot);invalid+=imported.shots.length-valid.length;if(!valid.length)continue;
-    let target=all.find(s=>String(s.id)===String(imported.id));if(!target){target={id:imported.id,name:typeof imported.name==='string'?imported.name:'',shots:[],events:[]};next.sessions.push(target);all.push(target);newSessions++;}
+    const valid=imported.shots.filter(validImportedShot);invalid+=imported.shots.length-valid.length;
+    let target=all.find(s=>String(s.id)===String(imported.id));if(!target){target={...imported,name:typeof imported.name==='string'?imported.name:'',shots:[],events:[]};next.sessions.push(target);all.push(target);newSessions++;}
+    if(imported.prescription&&(!target.prescription||(Date.parse(imported.prescriptionUpdatedAt)||0)>(Date.parse(target.prescriptionUpdatedAt)||0))){target.prescription=imported.prescription;target.prescriptionUpdatedAt=imported.prescriptionUpdatedAt||'';}
+    if((Date.parse(imported.sessionUpdatedAt)||0)>(Date.parse(target.sessionUpdatedAt)||0)){target.programComplete=!!imported.programComplete;target.assessmentComplete=!!imported.assessmentComplete;if(imported.assessmentResults)target.assessmentResults=imported.assessmentResults;target.sessionUpdatedAt=imported.sessionUpdatedAt;}
     if(Array.isArray(imported.events)){if(!Array.isArray(target.events))target.events=[];const eventCounts=new Map(),eventSeen=new Map();for(const e of target.events){const key=JSON.stringify(e);eventCounts.set(key,(eventCounts.get(key)||0)+1);}for(const e of imported.events){if(!e||typeof e!=='object')continue;const key=JSON.stringify(e),count=(eventSeen.get(key)||0)+1;eventSeen.set(key,count);if(count>(eventCounts.get(key)||0))target.events.push(e);}}
-    const existing=new Map(),seen=new Map();for(const shot of target.shots){const key=shotKey(shot);existing.set(key,(existing.get(key)||0)+1);}
-    for(const shot of valid){const key=shotKey(shot),count=(seen.get(key)||0)+1;seen.set(key,count);if(count<=(existing.get(key)||0))continue;
-     target.shots.push({id:'import-'+Date.now()+'-'+Math.random().toString(16).slice(2),time:shot.time,mode:shot.mode.trim(),value:Number(shot.value),phase:typeof shot.phase==='string'?shot.phase:'',source:typeof shot.source==='string'?shot.source:'Imported',heard:typeof shot.heard==='string'?shot.heard:''});added++;}
+    const used=new Set();
+    for(const shot of valid){let match=shot.id?target.shots.findIndex((s,i)=>!used.has(i)&&String(s.id)===String(shot.id)):-1;
+     if(match<0)match=target.shots.findIndex((s,i)=>!used.has(i)&&(!shot.id||s.legacyImport||String(s.id||'').startsWith('import-'))&&shotKey(s)===shotKey(shot));
+     if(match>=0){used.add(match);const existing=target.shots[match],incomingUpdate=Date.parse(shot.updatedAt)||0,existingUpdate=Date.parse(existing.updatedAt)||0;if(incomingUpdate>existingUpdate)target.shots[match]={...existing,...shot,id:existing.id,value:Number(shot.value)};continue;}
+     target.shots.push({...shot,id:shot.id||'import-'+Date.now()+'-'+Math.random().toString(16).slice(2),legacyImport:!shot.id||!!shot.legacyImport,mode:shot.mode.trim(),value:Number(shot.value),phase:typeof shot.phase==='string'?shot.phase:'',source:typeof shot.source==='string'?shot.source:'Imported',heard:typeof shot.heard==='string'?shot.heard:''});used.add(target.shots.length-1);added++;}
     target.shots.sort ( (a,b)=>Date.parse(b.time)-Date.parse(a.time));
    }
    if(!added&&!invalid&&!items.length)throw Error('No swing readings found.');
-   localStorage.setItem(STORAGE_KEY,JSON.stringify(next));sessions=next.sessions;current=next.current;render();renderAnalysis();
+   next.settings=storedPreferences();const emptyLibrary=[...sessions,current].every(s=>!(s.shots||[]).length&&!(s.events||[]).length);if(emptyLibrary&&importedSettings&&typeof importedSettings==='object')for(const id of Object.keys(next.settings)){const value=importedSettings[id],options=$(id).options;if(typeof value==='string'&&options&&Array.from(options).some(o=>o.value===value))next.settings[id]=value;}localStorage.setItem(STORAGE_KEY,JSON.stringify(next));sessions=next.sessions;current=next.current;applyPreferences(next.settings);render();renderAnalysis();updatePlanPreview();
    $('importStatus').textContent='Imported '+added+' swings across '+newSessions+' new sessions. Existing matching readings were skipped.'+(invalid?' Skipped '+invalid+' invalid records.':'');
   }catch(e){$('importStatus').textContent='Import failed: '+e.message;}finally{input.value='';}
  }
@@ -404,18 +506,29 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
   const rows=points.filter(Boolean).reverse().map(p=>'<tr><td>'+esc(p.week)+'</td><td>'+p.avg.toFixed(1)+'</td><td>'+p.peak.toFixed(1)+'</td><td>'+p.count+'</td></tr>').join('');
   return '<div class="weekly-setup"><h3>'+esc(mode)+'</h3><div class="chart-scroll"><svg class="weekly-chart" style="--chart-width:'+width+'px" viewBox="0 0 '+width+' 175" role="img" aria-label="'+esc(mode)+' weekly average and peak speed in miles per hour. Values are available in the following table."><text x="2" y="11" fill="#a9bac6" font-size="10">mph</text>'+grid+'<path d="'+line('avg')+'" fill="none" stroke="#9bd58e" stroke-width="2.5"/><path d="'+line('peak')+'" fill="none" stroke="#f5c56b" stroke-width="2" stroke-dasharray="5 4"/>'+dots('avg')+dots('peak')+valueLabels('avg')+valueLabels('peak')+labels+'</svg></div><table class="sr-only"><caption>'+esc(mode)+' weekly values</caption><thead><tr><th>Week of</th><th>Avg mph</th><th>Peak mph</th><th>Swings</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
  }
+ function renderProfile(all){
+  const workouts=all.filter(s=>!(s.prescription&&s.prescription.assessment)),profile=trainingProfile(workouts),plan=generatePlan(all),recent=workouts.filter(s=>(s.shots||[]).some(shot=>validImportedShot(shot)&&Date.parse(shot.time)>=Date.now()-28*86400000)),volume=workouts.reduce((n,s)=>n+(s.shots||[]).filter(validImportedShot).length,0);
+  let html='<p class="note">'+esc(plan.explanation)+'</p><p class="sub">'+profile.complete.length+' complete baseline-sized sessions · '+volume+' total swings · '+recent.length+' sessions in the last 28 days'+(profile.days===null?'':' · Last reading '+Math.floor(profile.days)+' days ago')+'</p>';
+  for(const mode of ['Driver',...weightModes]){const samples=workouts.map(s=>sessionStats(s,mode,mode==='Driver'?'Final driver swings':null)).filter(Boolean).sort((a,b)=>a.last-b.last),latest=samples[samples.length-1];if(!latest)continue;const change=samples.length>1?latest.top-samples[samples.length-2].top:null;
+   html+='<div class="shot"><div><strong>'+esc(mode)+'</strong><small>Latest session: '+latest.count+' swings · all-swing avg '+latest.avg.toFixed(1)+' · peak '+latest.peak.toFixed(1)+' mph · SD '+latest.sd.toFixed(1)+' mph'+(latest.drop===null?'':' · first-to-last 3 drop '+latest.drop.toFixed(1)+' mph')+(change===null?'':' · top-3 change '+(change>0?'+':'')+change.toFixed(1)+' mph')+(profile.complete.length<2?' · preliminary':'')+'</small></div><strong>'+latest.top.toFixed(1)+' <span class="unit">mph top 3</span></strong></div>';}
+  const prescribed=all.filter(s=>s.prescription).slice(-5).reverse();if(prescribed.length)html+='<p class="sub" style="margin-top:12px">Recent prescriptions</p>'+prescribed.map(s=>'<div class="note">'+esc(s.name||'Guided session')+': '+esc(s.prescription.emphasis||'Baseline')+' · '+esc(Array.isArray(s.prescription.order)?s.prescription.order.join(' → '):'')+'</div>').join('');
+  const checks=all.filter(s=>s.assessmentComplete&&s.prescription&&s.assessmentResults).sort((a,b)=>(Date.parse(a.prescription.assessedAt)||0)-(Date.parse(b.prescription.assessedAt)||0)),previousByBlock=new Map();if(checks.length){html+='<p class="sub" style="margin-top:12px">Rested four-configuration assessments · top-three averages</p>';html+=checks.map(s=>{const p=s.prescription,previous=previousByBlock.get(p.blockId),values=['Driver',...weightModes].map(mode=>{const value=s.assessmentResults[mode],old=previous&&previous[mode];if(!Number.isFinite(value))return '';const diff=Number.isFinite(old)?' ('+(value-old>0?'+':'')+(value-old).toFixed(1)+')':'';return esc(mode)+' '+value.toFixed(1)+esc(diff);}).filter(Boolean).join(' · ');previousByBlock.set(p.blockId,s.assessmentResults);return '<div class="note">'+esc(new Date(p.assessedAt).toLocaleDateString())+' · after workout '+esc(p.assessmentMilestone)+' · '+values+' mph</div>';}).join('');}
+  $('profileAnalysis').innerHTML=html;
+ }
  function renderAnalysis(){
-  const all=[...sessions,current],shots=all.flatMap((s,sessionIndex)=>(s.shots||[]).filter(shot=>validImportedShot(shot)&&(shot.mode!=='Driver'||shot.phase==='Final driver swings')).map(shot=>({shot,sessionIndex}))),modes=[...new Set(shots.map(entry=>entry.shot.mode))].sort((a,b)=>{const rank=s=>s==='Driver'?0:/^Light/i.test(s)?1:/^Medium/i.test(s)?2:/^Heavy/i.test(s)?3:4;return rank(a)-rank(b)||a.localeCompare(b);});
+  const all=[...sessions,current],shots=all.flatMap((s,sessionIndex)=>(s.prescription&&s.prescription.assessment?[]:(s.shots||[]).filter(shot=>validImportedShot(shot)&&(shot.mode!=='Driver'||shot.phase==='Final driver swings')).map(shot=>({shot,sessionIndex})))),modes=[...new Set(shots.map(entry=>entry.shot.mode))].sort((a,b)=>{const rank=s=>s==='Driver'?0:/^Light/i.test(s)?1:/^Medium/i.test(s)?2:/^Heavy/i.test(s)?3:4;return rank(a)-rank(b)||a.localeCompare(b);});
+  renderProfile(all);
   if(!shots.length){$('analysisSummary').innerHTML='<p class="sub">No swing readings yet. Import a file or log a swing to see your analysis.</p>';$('weeklyAnalysis').innerHTML='<p class="sub">No weekly data yet.</p>';$('transferAnalysis').innerHTML='<p class="sub">No guided driver comparisons yet.</p>';return;}
   const groups=new Map();for(const {shot,sessionIndex} of shots){const start=weekStart(shot.time),key=start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0')+'-'+String(start.getDate()).padStart(2,'0');if(!groups.has(key))groups.set(key,new Map());const week=groups.get(key);if(!week.has(shot.mode))week.set(shot.mode,[]);const values=week.get(shot.mode),value=Number(shot.value);values.push(value);if(!values.sessionSpeeds)values.sessionSpeeds=new Map();if(!values.sessionSpeeds.has(sessionIndex))values.sessionSpeeds.set(sessionIndex,[]);values.sessionSpeeds.get(sessionIndex).push(value);}
   const weeks=[...groups.keys()].sort().reverse();
   $('analysisSummary').innerHTML=modes.map(mode=>{const values=shots.filter(entry=>entry.shot.mode===mode).map(entry=>Number(entry.shot.value)),withData=weeks.filter(w=>groups.get(w).has(mode)),latest=weeklyAverage(groups.get(withData[0]).get(mode));let trend='Only one week recorded';if(withData.length>1){const delta=latest-weeklyAverage(groups.get(withData[1]).get(mode));trend=(delta>0?'+':'')+delta.toFixed(1)+' mph vs prior recorded week';}return '<div class="shot"><div><strong>'+esc(mode)+'</strong><small>'+values.length+' swings · Latest weekly average '+latest.toFixed(1)+' mph · '+esc(trend)+'</small></div><div><strong>'+Math.max(...values)+' <span class="unit">mph</span></strong><small>All-time peak</small></div></div>';}).join('');
   $('weeklyAnalysis').innerHTML=modes.map(mode=>weeklyChart(mode,weeks,groups)).join('');
-  const transfers=all.map(s=>{const valid=(s.shots||[]).filter(validImportedShot),before=valid.filter(x=>x.phase==='Easy driver swings').map(x=>Number(x.value)),after=valid.filter(x=>x.phase==='Final driver swings').map(x=>Number(x.value));if(!before.length||!after.length)return null;const date=valid.map(x=>x.time).sort().reverse()[0],delta=topThreeAverage(after)-topThreeAverage(before);return {name:s.name||'Guided session',date,delta,before:topThreeAverage(before),after:topThreeAverage(after)};}).filter(Boolean).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+  const transfers=all.map(s=>{const valid=(s.shots||[]).filter(validImportedShot),before=valid.filter(x=>x.phase==='Full-speed pre-training driver swings').map(x=>Number(x.value)),after=valid.filter(x=>x.phase==='Final driver swings').map(x=>Number(x.value));if(!before.length||!after.length)return null;const date=valid.map(x=>x.time).sort().reverse()[0],delta=topThreeAverage(after)-topThreeAverage(before);return {name:s.name||'Guided session',date,delta,before:topThreeAverage(before),after:topThreeAverage(after)};}).filter(Boolean).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   $('transferAnalysis').innerHTML=transfers.length?transfers.map(t=>'<div class="shot"><div><strong>'+esc(t.name)+'</strong><small>'+esc(new Date(t.date).toLocaleDateString())+' · '+t.before.toFixed(1)+' to '+t.after.toFixed(1)+' mph average</small></div><strong>'+(t.delta>0?'+':'')+t.delta.toFixed(1)+' <span class="unit">mph</span></strong></div>').join(''):'<p class="sub">No guided sessions with both driver phases yet.</p>';
  }
  function showPage(analysis){$('trainingPage').classList.toggle('hidden',analysis);$('analysisPage').classList.toggle('hidden',!analysis);$('trainingTab').classList.toggle('primary',!analysis);$('analysisTab').classList.toggle('primary',analysis);$('trainingTab').setAttribute('aria-pressed',String(!analysis));$('analysisTab').setAttribute('aria-pressed',String(analysis));if(analysis)renderAnalysis();}
  $('trainingTab').addEventListener('click',()=>showPage(false));$('analysisTab').addEventListener('click',()=>showPage(true));$('importSessions').addEventListener('change',importSessions);
+ preferenceIds.forEach(id=>$(id).addEventListener('change',()=>{save();updatePlanPreview();}));
  function startManual(){if(sessionActive){alert('Finish or end the guided session before switching to manual logging.');return;}$('manualPanel').scrollIntoView({behavior:'smooth'});if(!listening)startListening();}
  function newSession(){if(sessionActive){alert('End the guided session before starting another.');return;}if(!confirm('Save this session to history and start a new one?'))return;archiveCurrent();$('sessionName').value='';$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';save();render();}
  async function requestWakeLock(){
@@ -439,10 +552,10 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
  $('sessionName').addEventListener('input',()=>{current.name=$('sessionName').value;save();});
  $('addManual').addEventListener('click',()=>{if(sessionActive&&resting){alert('Rest period is active. Skip rest first if you need to add a reading.');return;}if(addShot($('manual').value,'Manual'))$('manual').value='';});
  $('manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('addManual').click();});
- $('exportBtn').addEventListener('click',exportCSV);$('shareBtn').addEventListener('click',shareCSV);$('backupBtn').addEventListener('click',backup);$('newSessionBtn').addEventListener('click',newSession);
+ $('exportBtn').addEventListener('click',exportCSV);$('exportCurrentBtn').addEventListener('click',exportCurrentCSV);$('shareBtn').addEventListener('click',shareCSV);$('backupBtn').addEventListener('click',backup);$('newSessionBtn').addEventListener('click',newSession);
  $('clearBtn').addEventListener('click',()=>{if(sessionActive){alert('End the guided session before clearing it.');return;}if(confirm('Clear all readings and events in the current session?')){current.shots=[];current.events=[];save();render();$('latest').innerHTML='— <span class="unit">mph</span>';$('heard').textContent='Waiting for a reading';}});
  $('sessionMode').addEventListener('change',e=>{if(e.target.value==='manual')$('manualPanel').scrollIntoView({behavior:'smooth'});});
- load();$('sessionName').value=current.name||'';render();
+ load();$('sessionName').value=current.name||'';render();updatePlanPreview();
  window.addEventListener('pagehide',()=>{clearTimer();stopListening();});
 })();
 </script>
